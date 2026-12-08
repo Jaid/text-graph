@@ -1,9 +1,9 @@
-# TextSampler
+# TextGraph
 
-The default export is the `TextSampler` class. Construct it with a sentence once, then call `generate()` for text or `trace()` for detailed output.
+The default export is the `TextGraph` class. Construct it with a sentence once, then call `generate()` for text or `trace()` for detailed output.
 
 ```ts
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
 const sentence = [
   'The ',
@@ -13,23 +13,23 @@ const sentence = [
   '.',
 ]
 
-const textSampler = new TextSampler(sentence, 'gallery')
-const text = textSampler.generate()
-const result = textSampler.trace()
+const textGraph = new TextGraph(sentence, 'gallery')
+const text = textGraph.generate()
+const result = textGraph.trace()
 // result.text === text
 ```
 
 ## Constructor
 
 ```ts
-new TextSampler(sentence)
-new TextSampler(sentence, 42)
-new TextSampler(sentence, 'gallery')
-new TextSampler(sentence, {seed: 42})
-new TextSampler(sentence, {seed: 'gallery'})
+new TextGraph(sentence)
+new TextGraph(sentence, 42)
+new TextGraph(sentence, 'gallery')
+new TextGraph(sentence, {seed: 42})
+new TextGraph(sentence, {seed: 'gallery'})
 ```
 
-The second argument is optional. When supplied, it is a `number`, a `string`, or a `TextSamplerOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextSamplerInput` is `tinyhand.Wrap<'seed', TextSamplerOptions>`.
+The second argument is optional. When supplied, it is a `number`, a `string`, or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
 
 The sentence is validated immediately and before each run. Construction and generation never mutate it. The instance retains the original sentence reference rather than cloning it, so valid caller edits affect subsequent runs; invalid edits are rejected before generation. Readonly and frozen sentences are supported. Constructor options are read once, not retained as mutable configuration.
 
@@ -45,13 +45,13 @@ The sentence is validated immediately and before each run. Construction and gene
 Both methods accept an optional number or string override, **not** an options object. A call-specific seed takes precedence over the instance seed without changing it:
 
 ```ts
-const textSampler = new TextSampler(sentence, {seed: 'default'})
-const original = textSampler.generate()
-const alternate = textSampler.generate('alternate')
-const detailed = textSampler.trace('alternate')
+const textGraph = new TextGraph(sentence, {seed: 'default'})
+const original = textGraph.generate()
+const alternate = textGraph.generate('alternate')
+const detailed = textGraph.trace('alternate')
 // alternate === detailed.text
-// textSampler.generate() === original
-// textSampler.seed === 'default'
+// textGraph.generate() === original
+// textGraph.seed === 'default'
 ```
 
 Each explicitly seeded run starts from that seed; repeated calls do not advance a persistent random stream. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
@@ -59,9 +59,9 @@ Each explicitly seeded run starts from that seed; repeated calls do not advance 
 Without either an instance seed or a call-specific seed, each run draws one fresh unsigned 32-bit seed using `Math.random()`. `trace()` reports it so the result can be reproduced:
 
 ```ts
-const textSampler = new TextSampler(sentence)
-const result = textSampler.trace()
-const replay = textSampler.generate(result.seed)
+const textGraph = new TextGraph(sentence)
+const result = textGraph.trace()
+const replay = textGraph.generate(result.seed)
 // replay === result.text
 ```
 
@@ -79,7 +79,7 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 | --- | --- |
 | `validateSentence(value)` | Return the same input after validation, typed as `Sentence`, without normalizing or copying it. |
 | `SentenceValidationError` | A `TypeError` with a `path`, such as `sentence[2].items[0].chance`. |
-| `parseSource(source)` from `text-sampler/parser` | Parse and validate literal sentence data without evaluating code. |
-| `SourceSyntaxError` from `text-sampler/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
+| `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |
+| `SourceSyntaxError` from `text-graph/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
 
-The root exports the public types, including `Seed`, `TextSamplerOptions`, `TextSamplerInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
+The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.

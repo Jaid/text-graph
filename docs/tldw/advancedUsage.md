@@ -1,6 +1,6 @@
 # Inspecting output
 
-`textSampler.trace()` performs a generation run and returns:
+`textGraph.trace()` performs a generation run and returns:
 
 | Field | Meaning |
 | --- | --- |
@@ -15,13 +15,13 @@
 IDs are zero-based arrays of **original input indices**, never positions in the randomized output. A top-level literal uses `[0]`; an item at index `3` inside the sample at index `2` uses `[2, 3]`. Deeper nesting adds indices. A `ListSample` at `[2]` emits its chosen string with an ID such as `[2, 1]`, while its selection diagnostics use `[2]`. A selected `null` has no output fragment; the sample selection still reports `count: 1` and `items: ['']`.
 
 ```ts
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   'Please ',
   {name: 'action', items: [{name: 'verb', text: 'paint'}]},
 ], 0)
-const result = textSampler.trace()
+const result = textGraph.trace()
 
 // result.fragments:
 // [
@@ -54,8 +54,8 @@ Selections are reported in traversal order, with a parent before its visited chi
 Ordinary callers pass sentence data directly. The optional parser accepts editable literal source without executing it:
 
 ```ts
-import TextSampler from 'text-sampler'
-import {parseSource, SourceSyntaxError} from 'text-sampler/parser'
+import TextGraph from 'text-graph'
+import {parseSource, SourceSyntaxError} from 'text-graph/parser'
 
 try {
   const sentence = parseSource(`
@@ -64,8 +64,8 @@ try {
       {items: ['paint', 'draw'], suffix: ' something'},
     ]
   `)
-  const textSampler = new TextSampler(sentence, 42)
-  console.log(textSampler.generate())
+  const textGraph = new TextGraph(sentence, 42)
+  console.log(textGraph.generate())
 } catch (error) {
   if (error instanceof SourceSyntaxError) {
     console.error(error.line, error.column, error.message)

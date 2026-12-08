@@ -1,26 +1,26 @@
-<center><a href="https://npmjs.com/package/text-sampler"><img src="https://shieldcn.dev/npm/v/text-sampler.svg?variant=secondary&logo=npm&label=latest+version" alt="Latest version on npm"/></a> <a href="https://github.com/Jaid/text-sampler/raw/HEAD/license.txt"><img src="https://shieldcn.dev/github/license/Jaid/text-sampler.svg?variant=secondary" alt="License"/></a></center>
+<center><a href="https://npmjs.com/package/text-graph"><img src="https://shieldcn.dev/npm/v/text-graph.svg?variant=secondary&logo=npm&label=latest+version" alt="Latest version on npm"/></a> <a href="https://github.com/Jaid/text-graph/raw/HEAD/license.txt"><img src="https://shieldcn.dev/github/license/Jaid/text-graph.svg?variant=secondary" alt="License"/></a></center>
 
-# text-sampler
+# text-graph
 
 Deterministic text generation from composable sentence segments
 
-Compose text from nested choices, optional segments and exact joining rules. Create a `TextSampler` with a sentence, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible.
+Compose text from nested choices, optional segments and exact joining rules. Create a `TextGraph` with a sentence, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible.
 
-The package ships JavaScript ES modules and TypeScript declarations for Node.js, Bun and browser bundlers. Constructor shorthand is normalized with `tinyhand`; the optional literal-source parser is available separately through `text-sampler/parser`.
+The package ships JavaScript ES modules and TypeScript declarations for Node.js, Bun and browser bundlers. Constructor shorthand is normalized with `tinyhand`; the optional literal-source parser is available separately through `text-graph/parser`.
 
 ## minimal example
 
 ```ts
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   'The ',
   ['sky', 'dog', 'cat'],
   ' is ',
   ['blue', 'green', 'red'],
   '.',
 ])
-const text = textSampler.generate()
+const text = textGraph.generate()
 console.log(text)
 ```
 
@@ -29,7 +29,7 @@ console.log(text)
 Install from npm:
 
 ```sh
-npm install text-sampler
+npm install text-graph
 ```
 
 The package ships ESM entry points for Node.js, Bun and browser bundlers. It does not provide a standalone browser `<script>` bundle.
@@ -83,8 +83,8 @@ const sentence = [
   ['oil painting', 'abstract landscape'],
 ] as const satisfies Sentence
 
-const textSampler = new TextSampler(sentence, 42)
-const result = textSampler.trace()
+const textGraph = new TextGraph(sentence, 42)
+const result = textGraph.trace()
 // The selected subject has an original index ID such as [2, 1].
 ```
 
@@ -130,21 +130,21 @@ Text is concatenated exactly. The library does not trim output, collapse spaces,
 Prefixes and suffixes appear only when their segment emits a body. They accept either a string or `{text: string, merge?: boolean}`.
 
 ```ts
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   {text: 'A', suffix: ' '},
   {text: 'B', prefix: ' '},
 ])
-textSampler.generate(0) // 'A B'
+textGraph.generate(0) // 'A B'
 ```
 
 An adjoining suffix and prefix with **equal complete strings** merge into one unless both explicitly set `merge: false`. An omitted `merge` is `true`. Empty or skipped segments expose the next surviving boundary.
 
 ```ts
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   {text: 'A', suffix: {text: ' ', merge: false}},
   {text: 'B', prefix: {text: ' ', merge: false}},
 ])
-textSampler.generate(0) // 'A  B'
+textGraph.generate(0) // 'A  B'
 ```
 
 Only a suffix followed by a prefix can merge. Literal whitespace blocks that adjacency. Nested prefix–prefix or suffix–suffix pairs remain distinct, and an affix participates in an outer merge only once.
@@ -181,9 +181,9 @@ The last row preserves the suffix, fallback and prefix. A JoinSegment's own pref
 `{token: 'a'}` resolves after selection and joining. It looks ahead to the first emitted word, skipping punctuation and omitted segments. Words can span fragments.
 
 ```ts
-const apple = new TextSampler([{token: 'a', suffix: ' '}, 'apple'])
-const university = new TextSampler([{token: 'a', suffix: ' '}, 'university'])
-const sql = new TextSampler([{token: 'a', suffix: ' '}, {text: 'SQL query', an: true}])
+const apple = new TextGraph([{token: 'a', suffix: ' '}, 'apple'])
+const university = new TextGraph([{token: 'a', suffix: ' '}, 'university'])
+const sql = new TextGraph([{token: 'a', suffix: ' '}, {text: 'SQL query', an: true}])
 apple.generate(0) // 'an apple'
 university.generate(0) // 'a university'
 sql.generate(0) // 'an SQL query'
@@ -195,7 +195,7 @@ The English heuristic handles common silent consonants, vowel sounds and initial
 
 ### Inspecting output
 
-`textSampler.trace()` performs a generation run and returns:
+`textGraph.trace()` performs a generation run and returns:
 
 | Field | Meaning |
 | --- | --- |
@@ -210,13 +210,13 @@ The English heuristic handles common silent consonants, vowel sounds and initial
 IDs are zero-based arrays of **original input indices**, never positions in the randomized output. A top-level literal uses `[0]`; an item at index `3` inside the sample at index `2` uses `[2, 3]`. Deeper nesting adds indices. A `ListSample` at `[2]` emits its chosen string with an ID such as `[2, 1]`, while its selection diagnostics use `[2]`. A selected `null` has no output fragment; the sample selection still reports `count: 1` and `items: ['']`.
 
 ```ts
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   'Please ',
   {name: 'action', items: [{name: 'verb', text: 'paint'}]},
 ], 0)
-const result = textSampler.trace()
+const result = textGraph.trace()
 
 // result.fragments:
 // [
@@ -249,8 +249,8 @@ Selections are reported in traversal order, with a parent before its visited chi
 Ordinary callers pass sentence data directly. The optional parser accepts editable literal source without executing it:
 
 ```ts
-import TextSampler from 'text-sampler'
-import {parseSource, SourceSyntaxError} from 'text-sampler/parser'
+import TextGraph from 'text-graph'
+import {parseSource, SourceSyntaxError} from 'text-graph/parser'
 
 try {
   const sentence = parseSource(`
@@ -259,8 +259,8 @@ try {
       {items: ['paint', 'draw'], suffix: ' something'},
     ]
   `)
-  const textSampler = new TextSampler(sentence, 42)
-  console.log(textSampler.generate())
+  const textGraph = new TextGraph(sentence, 42)
+  console.log(textGraph.generate())
 } catch (error) {
   if (error instanceof SourceSyntaxError) {
     console.error(error.line, error.column, error.message)
@@ -283,12 +283,12 @@ Validation permits at most 10 000 segment occurrences and 64 nested sample lev
 
 ## API
 
-### TextSampler
+### TextGraph
 
-The default export is the `TextSampler` class. Construct it with a sentence once, then call `generate()` for text or `trace()` for detailed output.
+The default export is the `TextGraph` class. Construct it with a sentence once, then call `generate()` for text or `trace()` for detailed output.
 
 ```ts
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
 const sentence = [
   'The ',
@@ -298,23 +298,23 @@ const sentence = [
   '.',
 ]
 
-const textSampler = new TextSampler(sentence, 'gallery')
-const text = textSampler.generate()
-const result = textSampler.trace()
+const textGraph = new TextGraph(sentence, 'gallery')
+const text = textGraph.generate()
+const result = textGraph.trace()
 // result.text === text
 ```
 
 #### Constructor
 
 ```ts
-new TextSampler(sentence)
-new TextSampler(sentence, 42)
-new TextSampler(sentence, 'gallery')
-new TextSampler(sentence, {seed: 42})
-new TextSampler(sentence, {seed: 'gallery'})
+new TextGraph(sentence)
+new TextGraph(sentence, 42)
+new TextGraph(sentence, 'gallery')
+new TextGraph(sentence, {seed: 42})
+new TextGraph(sentence, {seed: 'gallery'})
 ```
 
-The second argument is optional. When supplied, it is a `number`, a `string`, or a `TextSamplerOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextSamplerInput` is `tinyhand.Wrap<'seed', TextSamplerOptions>`.
+The second argument is optional. When supplied, it is a `number`, a `string`, or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
 
 The sentence is validated immediately and before each run. Construction and generation never mutate it. The instance retains the original sentence reference rather than cloning it, so valid caller edits affect subsequent runs; invalid edits are rejected before generation. Readonly and frozen sentences are supported. Constructor options are read once, not retained as mutable configuration.
 
@@ -330,13 +330,13 @@ The sentence is validated immediately and before each run. Construction and gene
 Both methods accept an optional number or string override, **not** an options object. A call-specific seed takes precedence over the instance seed without changing it:
 
 ```ts
-const textSampler = new TextSampler(sentence, {seed: 'default'})
-const original = textSampler.generate()
-const alternate = textSampler.generate('alternate')
-const detailed = textSampler.trace('alternate')
+const textGraph = new TextGraph(sentence, {seed: 'default'})
+const original = textGraph.generate()
+const alternate = textGraph.generate('alternate')
+const detailed = textGraph.trace('alternate')
 // alternate === detailed.text
-// textSampler.generate() === original
-// textSampler.seed === 'default'
+// textGraph.generate() === original
+// textGraph.seed === 'default'
 ```
 
 Each explicitly seeded run starts from that seed; repeated calls do not advance a persistent random stream. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
@@ -344,9 +344,9 @@ Each explicitly seeded run starts from that seed; repeated calls do not advance 
 Without either an instance seed or a call-specific seed, each run draws one fresh unsigned 32-bit seed using `Math.random()`. `trace()` reports it so the result can be reproduced:
 
 ```ts
-const textSampler = new TextSampler(sentence)
-const result = textSampler.trace()
-const replay = textSampler.generate(result.seed)
+const textGraph = new TextGraph(sentence)
+const result = textGraph.trace()
+const replay = textGraph.generate(result.seed)
 // replay === result.text
 ```
 
@@ -364,10 +364,10 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 | --- | --- |
 | `validateSentence(value)` | Return the same input after validation, typed as `Sentence`, without normalizing or copying it. |
 | `SentenceValidationError` | A `TypeError` with a `path`, such as `sentence[2].items[0].chance`. |
-| `parseSource(source)` from `text-sampler/parser` | Parse and validate literal sentence data without evaluating code. |
-| `SourceSyntaxError` from `text-sampler/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
+| `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |
+| `SourceSyntaxError` from `text-graph/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
 
-The root exports the public types, including `Seed`, `TextSamplerOptions`, `TextSamplerInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
+The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
 
 ## development
 
@@ -382,8 +382,8 @@ For reproducible development installs, use `bun install --frozen-lockfile`.
 ### setting up
 
 ```sh
-git clone git@github.com:Jaid/text-sampler.git
-cd text-sampler
+git clone git@github.com:Jaid/text-graph.git
+cd text-graph
 bun install
 ```
 
@@ -407,7 +407,7 @@ bun run test
 
 ## license
 
-[MIT License](https://github.com/Jaid/text-sampler/raw/HEAD/license.txt)<br>
+[MIT License](https://github.com/Jaid/text-graph/raw/HEAD/license.txt)<br>
 Copyright © 2026, Jaid \<jaid.jsx@gmail.com> (https://github.com/jaid)
 
 <!--

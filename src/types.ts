@@ -5,7 +5,7 @@ import type tinyhand from 'tinyhand'
  */
 export type Seed = number | string
 
-export interface TextSamplerOptions {
+export interface TextGraphOptions {
   /**
    * Default seed for every generation. Per-call seeds override it without mutation.
    */
@@ -15,7 +15,7 @@ export interface TextSamplerOptions {
 /**
  * Constructor configuration: either a seed or an object containing that seed.
  */
-export type TextSamplerInput = tinyhand.Wrap<'seed', TextSamplerOptions>
+export type TextGraphInput = tinyhand.Wrap<'seed', TextGraphOptions>
 
 /**
  * A segment's original indices in the sentence and nested sample item arrays.

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "text-sampler",
+      "name": "text-graph",
       "dependencies": {
         "tinyhand": "0.2.0",
       },

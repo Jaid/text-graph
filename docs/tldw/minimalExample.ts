@@ -1,11 +1,11 @@
-import TextSampler from 'text-sampler'
+import TextGraph from 'text-graph'
 
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   'The ',
   ['sky', 'dog', 'cat'],
   ' is ',
   ['blue', 'green', 'red'],
   '.',
 ])
-const text = textSampler.generate()
+const text = textGraph.generate()
 console.log(text)

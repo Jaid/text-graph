@@ -45,8 +45,8 @@ const sentence = [
   ['oil painting', 'abstract landscape'],
 ] as const satisfies Sentence
 
-const textSampler = new TextSampler(sentence, 42)
-const result = textSampler.trace()
+const textGraph = new TextGraph(sentence, 42)
+const result = textGraph.trace()
 // The selected subject has an original index ID such as [2, 1].
 ```
 
@@ -92,21 +92,21 @@ Text is concatenated exactly. The library does not trim output, collapse spaces,
 Prefixes and suffixes appear only when their segment emits a body. They accept either a string or `{text: string, merge?: boolean}`.
 
 ```ts
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   {text: 'A', suffix: ' '},
   {text: 'B', prefix: ' '},
 ])
-textSampler.generate(0) // 'A B'
+textGraph.generate(0) // 'A B'
 ```
 
 An adjoining suffix and prefix with **equal complete strings** merge into one unless both explicitly set `merge: false`. An omitted `merge` is `true`. Empty or skipped segments expose the next surviving boundary.
 
 ```ts
-const textSampler = new TextSampler([
+const textGraph = new TextGraph([
   {text: 'A', suffix: {text: ' ', merge: false}},
   {text: 'B', prefix: {text: ' ', merge: false}},
 ])
-textSampler.generate(0) // 'A  B'
+textGraph.generate(0) // 'A  B'
 ```
 
 Only a suffix followed by a prefix can merge. Literal whitespace blocks that adjacency. Nested prefix–prefix or suffix–suffix pairs remain distinct, and an affix participates in an outer merge only once.
@@ -143,9 +143,9 @@ The last row preserves the suffix, fallback and prefix. A JoinSegment's own pref
 `{token: 'a'}` resolves after selection and joining. It looks ahead to the first emitted word, skipping punctuation and omitted segments. Words can span fragments.
 
 ```ts
-const apple = new TextSampler([{token: 'a', suffix: ' '}, 'apple'])
-const university = new TextSampler([{token: 'a', suffix: ' '}, 'university'])
-const sql = new TextSampler([{token: 'a', suffix: ' '}, {text: 'SQL query', an: true}])
+const apple = new TextGraph([{token: 'a', suffix: ' '}, 'apple'])
+const university = new TextGraph([{token: 'a', suffix: ' '}, 'university'])
+const sql = new TextGraph([{token: 'a', suffix: ' '}, {text: 'SQL query', an: true}])
 apple.generate(0) // 'an apple'
 university.generate(0) // 'a university'
 sql.generate(0) // 'an SQL query'

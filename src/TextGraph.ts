@@ -1,4 +1,4 @@
-import type {GenerationResult, Seed, Sentence, TextSamplerInput} from './types.ts'
+import type {GenerationResult, Seed, Sentence, TextGraphInput} from './types.ts'
 
 import tinyhand from 'tinyhand'
 
@@ -9,11 +9,11 @@ import {validateSentence} from './validate.ts'
 /**
  * Generate text from a reusable sentence, with an optional default seed.
  */
-export default class TextSampler {
+export default class TextGraph {
   readonly seed: Seed | undefined
   readonly sentence: Sentence
 
-  constructor(sentence: Sentence, options?: TextSamplerInput) {
+  constructor(sentence: Sentence, options?: TextGraphInput) {
     this.sentence = validateSentence(sentence)
     if (options !== undefined) {
       const {seed} = tinyhand('seed', options)

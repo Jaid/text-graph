@@ -1,4 +1,4 @@
-export {default} from './TextSampler.ts'
+export {default} from './TextGraph.ts'
 export type * from './types.ts'
 
 export {SentenceValidationError, validateSentence} from './validate.ts'

@@ -1,5 +1,5 @@
 {
-  "name": "text-sampler",
+  "name": "text-graph",
   "version": "0.1.0",
   "type": "module",
   "description": "Deterministic text generation from composable sentence segments",
@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Jaid/text-sampler.git"
+    "url": "git+https://github.com/Jaid/text-graph.git"
   },
   "exports": {
     ".": {

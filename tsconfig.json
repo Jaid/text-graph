@@ -9,10 +9,10 @@
     "composite": false,
     "incremental": false,
     "paths": {
-      "text-sampler": [
+      "text-graph": [
         "./src/main.ts"
       ],
-      "text-sampler/parser": [
+      "text-graph/parser": [
         "./src/parser.ts"
       ]
     }
