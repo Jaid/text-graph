@@ -7,15 +7,7 @@
     "noEmit": true,
     "allowJs": false,
     "composite": false,
-    "incremental": false,
-    "paths": {
-      "text-graph": [
-        "./src/main.ts"
-      ],
-      "text-graph/parser": [
-        "./src/parser.ts"
-      ]
-    }
+    "incremental": false
   },
   "include": [
     "src/**/*.ts",

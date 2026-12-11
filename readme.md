@@ -1,4 +1,4 @@
-<center><a href="https://npmjs.com/package/text-graph"><img src="https://shieldcn.dev/npm/v/text-graph.svg?variant=secondary&logo=npm&label=latest+version" alt="Latest version on npm"/></a> <a href="https://github.com/Jaid/text-graph/raw/HEAD/license.txt"><img src="https://shieldcn.dev/github/license/Jaid/text-graph.svg?variant=secondary" alt="License"/></a></center>
+<center><a href="https://npmjs.com/package/text-graph"><img src="https://shieldcn.dev/npm/v/text-graph.svg?variant=secondary&amp;logo=npm&amp;label=latest+version" alt="Latest version on npm"/></a> <a href="https://github.com/Jaid/text-graph/raw/HEAD/license.txt"><img src="https://shieldcn.dev/github/license/Jaid/text-graph.svg?variant=secondary" alt="License"/></a></center>
 
 # text-graph
 
@@ -375,7 +375,7 @@ The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGr
 
 Maintain documentation in `docs/tldw/`. The root `readme.md` is generated; do not edit it directly. Run `bun run readme` to regenerate it.
 
-`bun run build` regenerates the README and compiles ESM JavaScript with TypeScript declarations into `dist`. `prepack` invokes the same build automatically for npm packages. The tagged release workflow validates types, tests, lint and build before publishing.
+`bun run build` regenerates the README and uses Bundil to create the npm package in `dist/text-graph/production/`, with `lib.js` and `lib.d.ts` as the root entry point and a separate entry for `text-graph/parser`. The tagged release workflow validates types, tests, lint and build before publishing that directory.
 
 For reproducible development installs, use `bun install --frozen-lockfile`.
 
@@ -411,6 +411,6 @@ bun run test
 Copyright © 2026, Jaid \<jaid.jsx@gmail.com> (https://github.com/jaid)
 
 <!--
-readme generated with tldw v9.9.0 from ./docs/tldw
+readme generated with tldw v10.0.0 from ./docs/tldw
 github.com/Jaid/tldw
 -->

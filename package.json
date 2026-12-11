@@ -10,24 +10,16 @@
     "url": "git+https://github.com/Jaid/text-graph.git"
   },
   "exports": {
-    ".": {
-      "types": "./dist/main.d.ts",
-      "default": "./dist/main.js"
-    },
-    "./parser": {
-      "types": "./dist/parser.d.ts",
-      "default": "./dist/parser.js"
-    }
+    ".": "./src/main.ts",
+    "./parser": "./src/parser.ts"
   },
   "imports": {
     "#src/*": "./src/*",
     "#root/*": "./*"
   },
   "scripts": {
-    "build": "bun run readme && bun run clean && tsc --project tsconfig.build.json",
-    "clean": "bun -e \"import {rmSync} from 'node:fs'; rmSync('dist', {recursive: true, force: true})\"",
+    "build": "bun run readme && bundil",
     "lint": "bunx --bun eslint .",
-    "prepack": "bun run build",
     "readme": "bun tldw",
     "test": "bun test --max-concurrency 1 ./test",
     "typecheck": "tsc --project tsconfig.json --noEmit"
@@ -36,6 +28,7 @@
     "tinyhand": "0.2.0"
   },
   "devDependencies": {
+    "bundil": "0.1.0",
     "eslint": "10.16.0",
     "eslint-config-jaid": "39.0.0",
     "tldw": "10.0.0",
@@ -43,12 +36,6 @@
     "typescript": "npm:typescript-classic@6.0.4",
     "@types/bun": "1.4.5"
   },
-  "files": [
-    "dist",
-    "license.txt",
-    "readme.md"
-  ],
   "packageManager": "bun@1.4.4",
-  "sideEffects": false,
-  "types": "./dist/main.d.ts"
+  "sideEffects": false
 }
