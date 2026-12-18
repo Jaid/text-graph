@@ -85,7 +85,7 @@ const sentence = [
 ] as const satisfies Sentence
 ```
 
-This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
+This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
 
 ## Inclusion chance
 
@@ -107,7 +107,7 @@ The random stream follows sentence order and selected child order. Editing an ea
 
 Text is concatenated exactly. The library does not trim output, collapse spaces, insert spaces around words or change punctuation. Leading, repeated and trailing whitespace in literal text is preserved. A whitespace-only body is meaningful output.
 
-Prefixes and suffixes appear only when their segment emits a body. They accept either a string or `{text: string, merge?: boolean}`.
+Prefixes and suffixes appear only when their segment emits a body. For a sample or sequence, that body needs text or an article; one that only passes through fallback joiners emits them without its own prefix and suffix. Fallback joiners at the start or end of such a body don’t reach past its prefix or suffix, so they never separate it from its own affixes. They accept either a string or `{text: string, merge?: boolean}`.
 
 ```ts
 const textGraph = new TextGraph([
@@ -143,7 +143,7 @@ const sentence = [
 ] as const satisfies Sentence
 ```
 
-This emits either `Hello beautiful world` or `Hello world`. A fallback is active only when real body content exists before and after it, after sampling and chance. Leading, trailing and isolated fallback joiners emit nothing. Joiners and the affixes of join-only samples cannot anchor one another.
+This emits either `Hello beautiful world` or `Hello world`. A fallback is active only when real body content exists before and after it, after sampling and chance. Leading, trailing and isolated fallback joiners emit nothing. Joiners cannot anchor one another, and a sample or sequence that contains only joiners emits them without its affixes.
 
 The most common fallback is a single space, so the package exports it as `space`:
 

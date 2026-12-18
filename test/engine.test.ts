@@ -803,7 +803,7 @@ test('fallback absorption requires an identical facing affix with merge enabled'
     prefix: ' ',
   }]), 0).trace().text).toBe('A  -  B')
 })
-test('configured joiners and join-only samples cannot anchor themselves', () => {
+test('configured joiners keep their affixes, while join-only samples pass their joiners through without affixes', () => {
   const configuredJoin = {
     joiner: ' ',
     prefix: '(',
@@ -823,7 +823,7 @@ test('configured joiners and join-only samples cannot anchor themselves', () => 
     suffix: ')',
   }
   expect(createTextGraph(validateSentence([sample, 'B']), 0).trace().text).toBe('B')
-  expect(createTextGraph(validateSentence(['A', sample, 'B']), 0).trace().text).toBe('A( )B')
+  expect(createTextGraph(validateSentence(['A', sample, 'B']), 0).trace().text).toBe('A B')
   expect(createTextGraph(validateSentence([sample, {joiner: ' '}, sample]), 0).trace().text).toBe('')
 })
 test('sample inner separators are inserted only between surviving conditional items', () => {

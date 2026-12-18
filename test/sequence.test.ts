@@ -58,6 +58,22 @@ test('chance includes or leaves out the whole sequence, and affixes only surroun
   }] as const satisfies Sentence
   expect(collect(empty, 20)).toEqual(new Set(['A']))
 })
+test('joiners at the edge of a sequence stay inside its affixes, and joiners alone get none', () => {
+  const space = {joiner: ' '} as const
+  expect(collect([{
+    suffix: '!',
+    sequence: ['A', space, [null, 'b']],
+  }, 'C'])).toEqual(new Set(['A!C', 'A b!C']))
+  expect(collect(['X', space, {
+    prefix: '(',
+    sequence: [[null, 'a'], space, 'B'],
+  }])).toEqual(new Set(['X (B', 'X (a B']))
+  expect(collect(['A', {
+    prefix: '(',
+    suffix: ')',
+    sequence: [space],
+  }, 'B'])).toEqual(new Set(['A B']))
+})
 test('a sequence can be a sample item, so a choice can be between multi-part phrases', () => {
   const phrases = {items: [{sequence: ['x', ['1', '2']]}, 'z']} as const satisfies CustomSample
   expect(collect([phrases])).toEqual(new Set(['x1', 'x2', 'z']))

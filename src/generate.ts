@@ -272,10 +272,10 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
           }
           body.push(...item)
         }
-        pending.pieces = applyConfiguration(node, body)
+        pending.pieces = applyContainerConfiguration(node, body)
         return pending.pieces
       }
-      case 'sequence': { return applyConfiguration(node, node.children.flatMap(render)) }
+      case 'sequence': { return applyContainerConfiguration(node, node.children.flatMap(render)) }
     }
   }
   const renderedPieces = roots.flatMap(render).filter(piece => piece.kind === 'article' || piece.text.length > 0)
@@ -420,6 +420,26 @@ function applyConfiguration(node: Identity & {readonly segment: SegmentConfigura
     ...body,
     affixPiece(node, node.segment.suffix, 'suffix'),
   ] : []
+}
+// Fallback joiners alone don’t make a sample or sequence emit, so they pass through without its affixes.
+// With text, joiners at the edges of the body would only separate it from the container’s own prefix or suffix.
+function applyContainerConfiguration(node: Identity & {readonly segment: SegmentConfiguration}, body: Array<Piece>): Array<Piece> {
+  const hasText = body.some(piece => piece.kind === 'article' || piece.kind === 'text' && piece.text.length > 0)
+  if (!hasText) {
+    return body
+  }
+  const prefix = affixPiece(node, node.segment.prefix, 'prefix')
+  const suffix = affixPiece(node, node.segment.suffix, 'suffix')
+  const isEdgeFiller = (piece: Piece) => piece.kind === 'conditionalJoiner' || piece.kind !== 'article' && !piece.text
+  let start = 0
+  let end = body.length
+  while (prefix.text && start < end && isEdgeFiller(body[start]!)) {
+    start++
+  }
+  while (suffix.text && end > start && isEdgeFiller(body[end - 1]!)) {
+    end--
+  }
+  return [prefix, ...body.slice(start, end), suffix]
 }
 function provenance(piece: Piece): FragmentSource {
   return {
