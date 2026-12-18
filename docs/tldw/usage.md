@@ -155,6 +155,22 @@ const textGraph = new TextGraph(['Please', space, [null, 'quickly'], space, 'pai
 
 This emits `Please paint an owl`, `Please quickly paint a fox` and the other two combinations. For paragraphs, `pilcrow` separates surviving content with a blank line (`\n\n`). Both are frozen `JoinSegment` objects, so sentences can share them freely. They have no name; write `{name: '…', joiner: ' '}` where a trace should label the separator.
 
+## Sentences
+
+`sentence(…segments)` builds a grammatical sentence: a sequence that puts `space` between its segments and ends with a period. `sentence.question(…)` ends with `?` and `sentence.exclamation(…)` with `!`. It is unrelated to the `Sentence` type, which is the whole input.
+
+```ts
+import TextGraph, {sentence, space} from 'text-graph'
+
+const textGraph = new TextGraph([
+  sentence('Paint', {token: 'a', suffix: ' '}, ['owl', 'apple'], [null, 'at dawn']),
+  space,
+  sentence.question('Is', ['it', 'this'], 'done'),
+])
+```
+
+This emits texts like `Paint an owl at dawn. Is it done?`. No space is added before a literal string that starts with whitespace or closing punctuation, so `sentence('a huge sun', '. Add', 'a glow')` reads `a huge sun. Add a glow.`, and none after a literal string that ends with whitespace. The end mark is the sequence’s suffix, so it appears only if a segment emits text or an article; a sentence whose segments all come out empty emits nothing. The added joiners take positions in `sequence`, so `sentence('A', 'B')` gives `B` the index `2`. Spread the result to configure it, like `{...sentence('Maybe'), chance: 50}`.
+
 Equal adjacent fallbacks coalesce, including when omitted segments lie between them. Different fallback strings remain distinct. A neighboring segment’s facing suffix or prefix can swallow an identical fallback if that affix allows merging.
 
 | Left suffix `merge` | Right prefix `merge` | Output around a matching fallback space |
