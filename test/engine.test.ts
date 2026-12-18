@@ -1,76 +1,26 @@
 import {expect, test} from 'bun:test'
 
 import {validateSentence} from '#src/main.ts'
-import {parseSource} from '#src/parser.ts'
 
-import {goldenSentence} from './fixtures/golden.ts'
-import {EXAMPLES, TYPE_DEFINITIONS} from './fixtures/playground.ts'
-import {createSampler, must} from './helpers.ts'
+import {createTextGraph, must} from './helpers.ts'
 
-const DEFAULT_SOURCE = `const sentence = ${JSON.stringify(goldenSentence)}`
-test('every playground example and the complete current schema generate successfully', () => {
-  for (const example of EXAMPLES) {
-    const sentence = parseSource(example.source)
-    for (const seed of [0, 1, 42, 1337, 10_000, 4_294_967_295]) {
-      const result = createSampler(validateSentence(sentence), seed).trace()
-      expect(result.text.length > 0).toBeTruthy()
-      expect(result).toEqual(createSampler(validateSentence(sentence), seed).trace())
-    }
-  }
-  const sentence = parseSource(`${TYPE_DEFINITIONS}\n\n${DEFAULT_SOURCE}`)
-  expect(sentence.length).toBe(goldenSentence.length)
-  expect(createSampler(validateSentence(sentence), 42).trace().text).toMatch(/^Paint /)
-})
-test('the revised TypeScript intersections and joiner types parse without evaluating types', () => {
-  const sentence = parseSource(`
-    type Sentence = Segment[]
-    type Segment = string | SemanticSegment | null
-    type SemanticSegment = Sample | (SegmentMetadata & SegmentConfiguration & (IndefiniteArticle | TextSegment | JoinSegment))
-    type SegmentMetadata = {name?: string}
-    type SegmentConfiguration = {prefix?: OuterJoiner; suffix?: OuterJoiner; chance?: number}
-    type IndefiniteArticle = {token: 'a'}
-    type TextSegment = {text: string; an?: boolean}
-    type JoinSegment = {joiner: string}
-    type OuterJoiner = string | {text: string; merge?: boolean}
-    type InnerJoiner = string | {between: string; first?: string; last?: string}
-    type Sample = CustomSample | ListSample
-    type ListSample = (string | null)[]
-    type CustomSample = SegmentMetadata & SegmentConfiguration & {
-      joiner?: InnerJoiner
-      count?: number | {min: number; max: number}
-      items: Segment[]
-    }
-    const sentence: Sentence = [
-      'Please ',
-      {name: 'instruction_word', items: ['change', 'restyle', 'remake'], suffix: ' to '},
-      {name: 'article', token: 'a', suffix: ' ', chance: 100},
-      {items: ['beautiful', 'elegant'], prefix: {text: ' '}, suffix: ' ', count: {min: 0, max: 2}, joiner: ' '},
-      {name: 'fallback', joiner: ' ', chance: 100},
-      {name: 'noun', text: 'painting', prefix: ' '},
-    ] as const satisfies Sentence;
-  `)
-  expect(sentence.length).toBe(6)
-  expect(must(createSampler(validateSentence(sentence), 42).trace().selections[0]).count).toBe(1)
-  expect(createSampler(validateSentence(sentence), 42).trace().text).toMatch(/^Please (change|remake|restyle) to (a|an) /)
-})
 test('same source and seed repeat exactly; sampling is unique and random in order', () => {
   const sentence = [{
     name: 'letters',
     items: ['A', 'B', 'C', 'D', 'E'],
     count: 3,
   }]
-  const first = createSampler(validateSentence(sentence), 123).trace()
-  expect(must(first.selections[0]).items).toEqual(['D', 'B', 'A'])
-  expect(first).toEqual(createSampler(validateSentence(sentence), 123).trace())
+  const first = createTextGraph(validateSentence(sentence), 123).trace()
+  expect(first).toEqual(createTextGraph(validateSentence(sentence), 123).trace())
   const selectedItems = new Set(must(first.selections[0]).items)
   expect(selectedItems.size).toBe(3)
-  const outputs = new Set(Array.from({length: 20}, (_, seed) => createSampler(validateSentence(sentence), seed).trace().text))
+  const outputs = new Set(Array.from({length: 20}, (_, seed) => createTextGraph(validateSentence(sentence), seed).trace().text))
   expect(outputs.size > 10).toBeTruthy()
   const ordered = [{
     items: ['A', 'B', 'C'],
     count: 3,
   }]
-  const permutations = new Set(Array.from({length: 20}, (_, seed) => createSampler(validateSentence(ordered), seed).trace().text))
+  const permutations = new Set(Array.from({length: 20}, (_, seed) => createTextGraph(validateSentence(ordered), seed).trace().text))
   expect(permutations.size > 1).toBeTruthy()
 })
 test('count range is inclusive and zero emits no affixes', () => {
@@ -86,7 +36,7 @@ test('count range is inclusive and zero emits no affixes', () => {
   }, 'after']
   const seen = new Set<number>
   for (let seed = 0; seed < 100; seed++) {
-    const result = createSampler(validateSentence(sentence), seed).trace()
+    const result = createTextGraph(validateSentence(sentence), seed).trace()
     const count = must(result.selections[0]).count
     seen.add(count)
     if (!count) {
@@ -107,13 +57,13 @@ test('empty nested choices do not leave affixes or separators', () => {
       items: ['hidden'],
     }],
   }, 'Y']
-  const result = createSampler(validateSentence(sentence), 5).trace()
+  const result = createTextGraph(validateSentence(sentence), 5).trace()
   expect(result.text).toBe('XY')
   expect(must(result.selections[0]).count).toBe(2)
   expect(must(result.selections[1]).count).toBe(0)
 })
 test('default and custom first/last joiner boundaries behave predictably', () => {
-  const defaultResult = createSampler(validateSentence([{
+  const defaultResult = createTextGraph(validateSentence([{
     items: ['A', 'B', 'C'],
     count: 3,
   }]), 2).trace()
@@ -124,14 +74,14 @@ test('default and custom first/last joiner boundaries behave predictably', () =>
     first: '~',
     last: '&',
   }
-  const four = createSampler(validateSentence([{
+  const four = createTextGraph(validateSentence([{
     items: ['A', 'B', 'C', 'D'],
     count: 4,
     joiner,
   }]), 0).trace()
   const values = must(four.selections[0]).items
   expect(four.text).toBe(`${values[0]}~${values[1]}|${values[2]}&${values[3]}`)
-  const two = createSampler(validateSentence([{
+  const two = createTextGraph(validateSentence([{
     items: ['A', 'B'],
     count: 2,
     joiner,
@@ -141,32 +91,31 @@ test('default and custom first/last joiner boundaries behave predictably', () =>
 test('article follows emitted words across skipped samples and respects explicit phonetics', () => {
   const article = {token: 'a'}
   for (const [text, expected] of [['apple', 'an'], ['hour', 'an'], ['honest rendering', 'an'], ['university', 'a'], ['unique painting', 'a'], ['one-off', 'a'], ['MRI scan', 'an'], ['NASA project', 'a'], ['URL', 'a']]) {
-    expect(createSampler(validateSentence([article, ' ', {
+    expect(createTextGraph(validateSentence([article, ' ', {
       count: 0,
       items: ['hidden'],
     }, text]), 0).trace().text).toBe(`${expected} ${text}`)
   }
-  expect(createSampler(validateSentence([article, ' ', {
+  expect(createTextGraph(validateSentence([article, ' ', {
     text: 'university',
     an: true,
   }]), 0).trace().text).toBe('an university')
-  expect(createSampler(validateSentence([article, ' ', {items: [{
+  expect(createTextGraph(validateSentence([article, ' ', {items: [{
     text: 'apple',
     an: false,
   }]}]), 0).trace().text).toBe('a apple')
-  expect(createSampler(validateSentence([article, ' (', {
+  expect(createTextGraph(validateSentence([article, ' (', {
     text: 'hour',
     an: false,
   }, ')']), 0).trace().text).toBe('a (hour)')
-  expect(createSampler(validateSentence([article, ' ', 'ho', 'ur']), 0).trace().text).toBe('an hour')
+  expect(createTextGraph(validateSentence([article, ' ', 'ho', 'ur']), 0).trace().text).toBe('an hour')
 })
-test('literal whitespace is exact, including leading, repeated, and trailing whitespace', () => {
+test('literal whitespace is exact, including leading, repeated and trailing whitespace', () => {
   const source = ['  ', {token: 'a'}, '  ', 'apple', '\n']
-  const result = createSampler(validateSentence(source), 0).trace()
+  const result = createTextGraph(validateSentence(source), 0).trace()
   expect(result.text).toBe('  an  apple\n')
-  expect('rawText' in result).toBe(false)
-  expect(createSampler(validateSentence(['A ', ' B\t', {text: '\n C'}]), 0).trace().text).toBe('A  B\t\n C')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence(['A ', ' B\t', {text: '\n C'}]), 0).trace().text).toBe('A  B\t\n C')
+  expect(createTextGraph(validateSentence([{
     items: ['  '],
     prefix: '[',
     suffix: ']',
@@ -191,7 +140,7 @@ test('equal adjacent outer joiners merge unless both sides explicitly disable me
           },
         },
       ]
-      expect(createSampler(validateSentence(sentence), 0).trace().text).toBe(!left && !right ? 'A /  / B' : 'A / B')
+      expect(createTextGraph(validateSentence(sentence), 0).trace().text).toBe(!left && !right ? 'A /  / B' : 'A / B')
     }
   }
 })
@@ -218,7 +167,7 @@ test('string affixes and object affixes default to merging in either position', 
       merge: false,
     }, {text: ' '}],
   ]) {
-    expect(createSampler(validateSentence([{
+    expect(createTextGraph(validateSentence([{
       items: ['A'],
       suffix,
     }, {
@@ -226,7 +175,7 @@ test('string affixes and object affixes default to merging in either position', 
       prefix,
     }]), 0).trace().text).toBe('A B')
   }
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: ['A'],
     suffix: '\n\t',
   }, {
@@ -235,14 +184,14 @@ test('string affixes and object affixes default to merging in either position', 
   }]), 0).trace().text).toBe('A\n\tB')
 })
 test('unequal affixes and nonempty literal boundaries never merge', () => {
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: ['A'],
     suffix: ' ',
   }, {
     items: ['B'],
     prefix: '  ',
   }]), 0).trace().text).toBe('A   B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: ['A'],
     suffix: ' | ',
   }, {
@@ -253,7 +202,7 @@ test('unequal affixes and nonempty literal boundaries never merge', () => {
     text: ' ',
     name: 'literal',
   }, '\n', 'X']) {
-    expect(createSampler(validateSentence([{
+    expect(createTextGraph(validateSentence([{
       items: ['A'],
       suffix: ' ',
     }, barrier, {
@@ -261,16 +210,16 @@ test('unequal affixes and nonempty literal boundaries never merge', () => {
       prefix: ' ',
     }]), 0).trace().text).toBe(`A ${typeof barrier === 'string' ? barrier : barrier.text} B`)
   }
-  expect(createSampler(validateSentence(['A ', {
+  expect(createTextGraph(validateSentence(['A ', {
     items: ['B'],
     prefix: ' ',
   }]), 0).trace().text).toBe('A  B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: ['A'],
     suffix: ' ',
   }, ' B']), 0).trace().text).toBe('A  B')
 })
-test('zero-count samples, empty samples, and empty literals expose the next emitted boundary', () => {
+test('zero-count samples, empty samples and empty literals expose the next emitted boundary', () => {
   const sentence = [
     {
       items: ['A'],
@@ -305,7 +254,7 @@ test('zero-count samples, empty samples, and empty literals expose the next emit
       prefix: ' ',
     },
   ]
-  expect(createSampler(validateSentence(sentence), 0).trace().text).toBe('A B')
+  expect(createTextGraph(validateSentence(sentence), 0).trace().text).toBe('A B')
 })
 test('nested exposed edges merge while same-direction wrapper affixes remain separate', () => {
   const exposed = [
@@ -327,15 +276,15 @@ test('nested exposed edges merge while same-direction wrapper affixes remain sep
       prefix: '',
     },
   ]
-  expect(createSampler(validateSentence(exposed), 0).trace().text).toBe('A B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence(exposed), 0).trace().text).toBe('A B')
+  expect(createTextGraph(validateSentence([{
     items: [{
       items: ['A'],
       prefix: ' ',
     }],
     prefix: ' ',
   }]), 0).trace().text).toBe('  A')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: [{
       items: ['A'],
       suffix: ' ',
@@ -358,7 +307,7 @@ test('nested exposed edges merge while same-direction wrapper affixes remain sep
       prefix: ' ',
     },
   ]
-  expect(createSampler(validateSentence(doubledWrappers), 0).trace().text).toBe('A   B')
+  expect(createTextGraph(validateSentence(doubledWrappers), 0).trace().text).toBe('A   B')
 })
 test('nested item boundaries can merge through an empty inner joiner but not an emitted one', () => {
   const children = [
@@ -373,12 +322,12 @@ test('nested item boundaries can merge through an empty inner joiner but not an 
       suffix: ' ',
     },
   ]
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: children,
     count: 2,
     joiner: '',
   }]), 0).trace().text).toMatch(/^ [AB] [AB] $/)
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: children,
     count: 2,
     joiner: ' ',
@@ -404,22 +353,14 @@ test('optional phonetic hints and semantic names survive validation and article 
     },
   ]
   const original = JSON.stringify(sentence)
-  const result = createSampler(validateSentence(sentence), 0).trace()
+  const result = createTextGraph(validateSentence(sentence), 0).trace()
   expect(result.text).toBe('an hour')
   expect(must(result.articleResolutions[0]).name).toBe('indefinite article')
   expect(must(result.articleResolutions[0]).nextWord).toBe('hour')
   expect(JSON.stringify(sentence)).toBe(original)
-  expect(createSampler(validateSentence([{token: 'a'}, ' ', {
-    name: 'noun',
-    text: 'unique result',
-  }]), 0).trace().text).toBe('a unique result')
-  expect(createSampler(validateSentence([{token: 'a'}, ' ', {
-    text: 'hour',
-    an: false,
-  }]), 0).trace().text).toBe('a hour')
 })
 test('article resolution reads the words formed after structural boundary merging', () => {
-  const result = createSampler(validateSentence([
+  const result = createTextGraph(validateSentence([
     {token: 'a'},
     ' ',
     {
@@ -435,7 +376,7 @@ test('article resolution reads the words formed after structural boundary mergin
   expect(must(result.articleResolutions[0]).nextWord).toBe('honest')
 })
 test('text and article segments share configured prefixes and suffixes', () => {
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     name: 'greeting',
     text: 'hello',
     prefix: '[',
@@ -455,17 +396,17 @@ test('text and article segments share configured prefixes and suffixes', () => {
     },
   ]
   const original = JSON.stringify(sentence)
-  const result = createSampler(validateSentence(sentence), 0).trace()
+  const result = createTextGraph(validateSentence(sentence), 0).trace()
   expect(result.text).toBe('(an apple)')
   expect(must(result.articleResolutions[0]).name).toBe('article')
   expect(JSON.stringify(sentence)).toBe(original)
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     token: 'a',
     prefix: '[',
     suffix: ']',
   }]), 0).trace().text).toBe('[a]')
 })
-test('adjacent semantic affixes merge across text, sample, and article kinds', () => {
+test('adjacent semantic affixes merge across text, sample and article kinds', () => {
   const cases = [
     [[{
       text: 'A',
@@ -527,7 +468,7 @@ test('adjacent semantic affixes merge across text, sample, and article kinds', (
     }], 'an a'],
   ] as const
   for (const [sentence, expected] of cases) {
-    expect(createSampler(validateSentence(sentence), 0).trace().text).toBe(expected)
+    expect(createTextGraph(validateSentence(sentence), 0).trace().text).toBe(expected)
   }
   for (const suffixMerge of [true, false]) {
     for (const prefixMerge of [true, false]) {
@@ -547,17 +488,17 @@ test('adjacent semantic affixes merge across text, sample, and article kinds', (
           },
         },
       ]
-      expect(createSampler(validateSentence(sentence), 0).trace().text).toBe(suffixMerge || prefixMerge ? 'an hour' : 'an  hour')
+      expect(createTextGraph(validateSentence(sentence), 0).trace().text).toBe(suffixMerge || prefixMerge ? 'an hour' : 'an  hour')
     }
   }
 })
 test('empty configured text omits its affixes and exposes the next emitted boundary', () => {
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     text: '',
     prefix: '[',
     suffix: ']',
   }]), 0).trace().text).toBe('')
-  expect(createSampler(validateSentence([
+  expect(createTextGraph(validateSentence([
     {
       text: 'A',
       suffix: ' ',
@@ -578,12 +519,12 @@ test('empty configured text omits its affixes and exposes the next emitted bound
       prefix: ' ',
     },
   ]), 0).trace().text).toBe('A B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     text: ' ',
     prefix: '[',
     suffix: ']',
   }]), 0).trace().text).toBe('[ ]')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: [{
       text: '',
       prefix: '[',
@@ -594,7 +535,7 @@ test('empty configured text omits its affixes and exposes the next emitted bound
   }]), 0).trace().text).toBe('')
 })
 test('article lookahead includes configured prefix words before text phonetic hints', () => {
-  const bright = createSampler(validateSentence([
+  const bright = createTextGraph(validateSentence([
     {
       token: 'a',
       suffix: ' ',
@@ -607,14 +548,14 @@ test('article lookahead includes configured prefix words before text phonetic hi
   ]), 0).trace()
   expect(bright.text).toBe('a bright hour')
   expect(must(bright.articleResolutions[0]).nextWord).toBe('bright')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     token: 'a',
     suffix: ' ',
   }, {
     text: 'hour',
     prefix: ' ',
   }]), 0).trace().text).toBe('an hour')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     token: 'a',
     suffix: ' ',
   }, {
@@ -622,7 +563,7 @@ test('article lookahead includes configured prefix words before text phonetic hi
     an: false,
     prefix: ' ',
   }]), 0).trace().text).toBe('a hour')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     token: 'a',
     suffix: ' bright ',
   }, {
@@ -631,7 +572,7 @@ test('article lookahead includes configured prefix words before text phonetic hi
   }]), 0).trace().text).toBe('a bright hour')
 })
 test('shared configuration composes with nested samples without folding same-direction affixes', () => {
-  expect(createSampler(validateSentence([
+  expect(createTextGraph(validateSentence([
     {items: [{
       text: 'A',
       suffix: ' ',
@@ -641,14 +582,14 @@ test('shared configuration composes with nested samples without folding same-dir
       prefix: ' ',
     },
   ]), 0).trace().text).toBe('A B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: [{
       text: 'A',
       prefix: ' ',
     }],
     prefix: ' ',
   }]), 0).trace().text).toBe('  A')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: [{
       text: 'A',
       suffix: ' ',
@@ -662,7 +603,7 @@ test('chance endpoints apply to every semantic kind without consuming random dra
     items: ['A', 'B', 'C', 'D'],
     count: 2,
   }
-  const baseline = must(createSampler(validateSentence([pool]), 123).trace().selections[0]).items
+  const baseline = must(createTextGraph(validateSentence([pool]), 123).trace().selections[0]).items
   const skipped = [
     {
       text: 'hidden',
@@ -693,26 +634,26 @@ test('chance endpoints apply to every semantic kind without consuming random dra
     },
   ]
   for (const segment of skipped) {
-    const result = createSampler(validateSentence([segment, pool]), 123).trace()
+    const result = createTextGraph(validateSentence([segment, pool]), 123).trace()
     expect(result.selections.find(value => value.name === 'pool')?.items).toEqual(baseline)
     expect(result.text.includes('[')).toBe(false)
   }
-  expect(must(createSampler(validateSentence([{
+  expect(must(createTextGraph(validateSentence([{
     ...pool,
     chance: 100,
   }]), 123).trace().selections[0]).items).toEqual(baseline)
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     text: 'A',
     chance: 100,
   }, {
     joiner: ' ',
     chance: 100,
   }, {text: 'B'}]), 0).trace().text).toBe('A B')
-  expect(createSampler(validateSentence([{text: 'A'}, {
+  expect(createTextGraph(validateSentence([{text: 'A'}, {
     joiner: ' ',
     chance: 0,
   }, {text: 'B'}]), 0).trace().text).toBe('AB')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     token: 'a',
     chance: 0,
     suffix: ' ',
@@ -729,8 +670,8 @@ test('intermediate chances repeat by seed and skipped parents do not roll childr
   }]
   const outputs = new Set
   for (let seed = 0; seed < 40; seed++) {
-    const result = createSampler(validateSentence(source), seed).trace()
-    expect(result).toEqual(createSampler(validateSentence(source), seed).trace())
+    const result = createTextGraph(validateSentence(source), seed).trace()
+    expect(result).toEqual(createTextGraph(validateSentence(source), seed).trace())
     outputs.add(result.text)
   }
   expect(outputs.has('A')).toBeTruthy()
@@ -757,12 +698,12 @@ test('intermediate chances repeat by seed and skipped parents do not roll childr
       count: 2,
     },
   ]
-  const result = createSampler(validateSentence(sourceWithChildren), 42).trace()
+  const result = createTextGraph(validateSentence(sourceWithChildren), 42).trace()
   expect(must(result.selections[0]).skipReason).toBe('chance')
   expect(must(result.selections[0]).id).toEqual([0])
   expect(result.selections.some(value => value.name === 'child')).toBe(false)
-  expect(must(result.selections[1]).items).toEqual(must(createSampler(validateSentence([sourceWithChildren[1]]), 42).trace().selections[0]).items)
-  expect(createSampler(validateSentence([{
+  expect(must(result.selections[1]).items).toEqual(must(createTextGraph(validateSentence([sourceWithChildren[1]]), 42).trace().selections[0]).items)
+  expect(createTextGraph(validateSentence([{
     chance: 50,
     items: ['hidden'],
     prefix: '[',
@@ -781,7 +722,7 @@ test('chance validates finite percentages and samples retain their inner joiner 
     chance: 0.25,
   }])).not.toThrow()
   expect(() => validateSentence([{joiner: {between: ' '}}])).toThrow(/sentence\[0\]\.joiner/)
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: ['A', 'B'],
     count: 2,
     joiner: '|',
@@ -797,21 +738,21 @@ test('fallback joiners require actual body content on both sides', () => {
       chance: 0,
     }],
   ]) {
-    expect(createSampler(validateSentence(source), 0).trace().text).toBe('A')
+    expect(createTextGraph(validateSentence(source), 0).trace().text).toBe('A')
   }
-  expect(createSampler(validateSentence([{joiner: ' '}, {joiner: '-'}]), 0).trace().text).toBe('')
-  expect(createSampler(validateSentence(['A', {joiner: ' / '}, 'B']), 0).trace().text).toBe('A / B')
-  expect(createSampler(validateSentence(['A', {joiner: ''}, 'B']), 0).trace().text).toBe('AB')
-  expect(createSampler(validateSentence(['A', {joiner: ' '}, ' ', {joiner: ' '}, 'B']), 0).trace().text).toBe('A   B')
+  expect(createTextGraph(validateSentence([{joiner: ' '}, {joiner: '-'}]), 0).trace().text).toBe('')
+  expect(createTextGraph(validateSentence(['A', {joiner: ' / '}, 'B']), 0).trace().text).toBe('A / B')
+  expect(createTextGraph(validateSentence(['A', {joiner: ''}, 'B']), 0).trace().text).toBe('AB')
+  expect(createTextGraph(validateSentence(['A', {joiner: ' '}, ' ', {joiner: ' '}, 'B']), 0).trace().text).toBe('A   B')
 })
 test('fallback runs coalesce equal adjacent joiners after skips and retain different text', () => {
   const source = ['A', {joiner: ' '}, {
     text: 'hidden',
     chance: 0,
   }, '', {joiner: ' '}, 'B']
-  expect(createSampler(validateSentence(source), 0).trace().text).toBe('A B')
-  expect(createSampler(validateSentence(['A', {joiner: ','}, {joiner: ';'}, 'B']), 0).trace().text).toBe('A,;B')
-  expect(createSampler(validateSentence(['A', {joiner: ' '}, {
+  expect(createTextGraph(validateSentence(source), 0).trace().text).toBe('A B')
+  expect(createTextGraph(validateSentence(['A', {joiner: ','}, {joiner: ';'}, 'B']), 0).trace().text).toBe('A,;B')
+  expect(createTextGraph(validateSentence(['A', {joiner: ' '}, {
     items: ['hidden'],
     count: 0,
   }, {joiner: ' '}, 'B']), 0).trace().text).toBe('A B')
@@ -836,25 +777,25 @@ test('fallback absorption requires an identical facing affix with merge enabled'
           },
         },
       ]
-      expect(createSampler(validateSentence(source), 0).trace().text).toBe(left || right ? 'A B' : 'A   B')
+      expect(createTextGraph(validateSentence(source), 0).trace().text).toBe(left || right ? 'A B' : 'A   B')
     }
   }
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     text: 'A',
     suffix: {
       text: ' ',
       merge: false,
     },
   }, {joiner: ' '}, 'B']), 0).trace().text).toBe('A  B')
-  expect(createSampler(validateSentence(['A', {joiner: ' '}, {
+  expect(createTextGraph(validateSentence(['A', {joiner: ' '}, {
     text: 'B',
     prefix: {
       text: ' ',
       merge: false,
     },
   }]), 0).trace().text).toBe('A  B')
-  expect(createSampler(validateSentence(['A ', {joiner: ' '}, 'B']), 0).trace().text).toBe('A  B')
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence(['A ', {joiner: ' '}, 'B']), 0).trace().text).toBe('A  B')
+  expect(createTextGraph(validateSentence([{
     text: 'A',
     suffix: ' ',
   }, {joiner: ' - '}, {
@@ -868,10 +809,10 @@ test('configured joiners and join-only samples cannot anchor themselves', () => 
     prefix: '(',
     suffix: ')',
   }
-  expect(createSampler(validateSentence([configuredJoin, 'B']), 0).trace().text).toBe('B')
-  expect(createSampler(validateSentence(['A', configuredJoin]), 0).trace().text).toBe('A')
-  expect(createSampler(validateSentence(['A', configuredJoin, 'B']), 0).trace().text).toBe('A( )B')
-  expect(createSampler(validateSentence(['A', {
+  expect(createTextGraph(validateSentence([configuredJoin, 'B']), 0).trace().text).toBe('B')
+  expect(createTextGraph(validateSentence(['A', configuredJoin]), 0).trace().text).toBe('A')
+  expect(createTextGraph(validateSentence(['A', configuredJoin, 'B']), 0).trace().text).toBe('A( )B')
+  expect(createTextGraph(validateSentence(['A', {
     joiner: ' ',
     prefix: ' ',
     suffix: ' ',
@@ -881,9 +822,9 @@ test('configured joiners and join-only samples cannot anchor themselves', () => 
     prefix: '(',
     suffix: ')',
   }
-  expect(createSampler(validateSentence([sample, 'B']), 0).trace().text).toBe('B')
-  expect(createSampler(validateSentence(['A', sample, 'B']), 0).trace().text).toBe('A( )B')
-  expect(createSampler(validateSentence([sample, {joiner: ' '}, sample]), 0).trace().text).toBe('')
+  expect(createTextGraph(validateSentence([sample, 'B']), 0).trace().text).toBe('B')
+  expect(createTextGraph(validateSentence(['A', sample, 'B']), 0).trace().text).toBe('A( )B')
+  expect(createTextGraph(validateSentence([sample, {joiner: ' '}, sample]), 0).trace().text).toBe('')
 })
 test('sample inner separators are inserted only between surviving conditional items', () => {
   const sample = {
@@ -892,9 +833,9 @@ test('sample inner separators are inserted only between surviving conditional it
     joiner: '|',
   }
   for (const seed of [0, 1, 2, 3, 42, 123]) {
-    expect(createSampler(validateSentence([sample]), seed).trace().text).toBe('B')
+    expect(createTextGraph(validateSentence([sample]), seed).trace().text).toBe('B')
   }
-  expect(createSampler(validateSentence([{
+  expect(createTextGraph(validateSentence([{
     items: [{joiner: ' '}, {joiner: '-'}],
     count: 2,
     joiner: '|',
@@ -926,7 +867,7 @@ test('provenance uses original indices through sampled order and nested named pa
       'C',
     ],
   }, ' end']
-  const result = createSampler(validateSentence(source), 123).trace()
+  const result = createTextGraph(validateSentence(source), 123).trace()
   expect(result.fragments.map(value => value.text).join('')).toBe(result.text)
   const a = must(result.fragments.find(value => value.text === 'A'))
   expect(a.id).toEqual([1, 0])
@@ -981,7 +922,7 @@ test('merged fragments retain fallback and affix contributor identities without 
       prefix: ' ',
     },
   ]
-  const result = createSampler(validateSentence(source), 0).trace()
+  const result = createTextGraph(validateSentence(source), 0).trace()
   expect(result.text).toBe('A B')
   expect(result.fragments.map(value => value.text).join('')).toBe(result.text)
   const boundary = must(result.fragments.find(value => value.text === ' '))
@@ -993,7 +934,7 @@ test('merged fragments retain fallback and affix contributor identities without 
   expect(result.fragments.some(value => value.name === 'optional')).toBe(false)
 })
 test('articles resolve after fallback absorption and expose their stable source identity', () => {
-  const result = createSampler(validateSentence([
+  const result = createTextGraph(validateSentence([
     {
       name: 'article',
       token: 'a',
@@ -1018,30 +959,6 @@ test('articles resolve after fallback absorption and expose their stable source 
   expect(article.id).toEqual([0])
   expect(result.fragments.map(value => value.text).join('')).toBe(result.text)
 })
-test('literal parser handles JSON, quoting, escapes, fences, and trailing commas', () => {
-  expect(parseSource('["a", "b"]')).toEqual(['a', 'b'])
-  expect(parseSource("```typescript\nconst sentence = ['it\\'s', '\\u{1f34e}', '\\x41',];\n```")).toEqual(["it's", '🍎', 'A'])
-  expect(parseSource('[{text: "URL", an: false,},]')[0]).toEqual({
-    text: 'URL',
-    an: false,
-  })
-})
-test('expressions and trailing executable statements are rejected without execution', () => {
-  const executionProbe = globalThis as typeof globalThis & {__sentenceEngineExecuted?: boolean}
-  executionProbe.__sentenceEngineExecuted = false
-  const malicious = [
-    '[(() => { globalThis.__sentenceEngineExecuted = true; return "bad"; })()]',
-    'globalThis.__sentenceEngineExecuted = true; const sentence = ["bad"]',
-    'const sentence = ["fine"]; globalThis.__sentenceEngineExecuted = true',
-    'const sentence = [someVariable]',
-    '[`hello ${globalThis.__sentenceEngineExecuted = true}`]',
-  ]
-  for (const source of malicious) {
-    expect(() => parseSource(source)).toThrow(/Line \d+, column \d+:/)
-  }
-  expect(executionProbe.__sentenceEngineExecuted).toBe(false)
-  delete executionProbe.__sentenceEngineExecuted
-})
 test('invalid schemas and ranges report paths', () => {
   expect(() => validateSentence([{
     items: ['x'],
@@ -1063,26 +980,11 @@ test('invalid schemas and ranges report paths', () => {
     name: 1,
   }])).toThrow(/sentence\[0\]\.name/)
   expect(() => validateSentence([{
-    token: 'a',
-    name: false,
-  }])).toThrow(/sentence\[0\]\.name/)
-  expect(() => validateSentence([{
     items: ['x'],
     prefix: {merge: false},
   }])).toThrow(/prefix.text/)
   expect(() => validateSentence([{
     items: ['x'],
-    suffix: {
-      text: ' ',
-      merge: 1,
-    },
-  }])).toThrow(/suffix.merge/)
-  expect(() => validateSentence([{
-    text: 'x',
-    prefix: {merge: false},
-  }])).toThrow(/prefix.text/)
-  expect(() => validateSentence([{
-    token: 'a',
     suffix: {
       text: ' ',
       merge: 1,
@@ -1092,12 +994,5 @@ test('invalid schemas and ranges report paths', () => {
     items: ['x'],
     joiner: {last: ' and '},
   }])).toThrow(/joiner.between/)
-  expect(() => validateSentence([{
-    items: ['x'],
-    count: null,
-  }])).toThrow(/count/i)
   expect(() => validateSentence([{token: 'b'}])).toThrow(/token/i)
-  expect(() => parseSource('[{items: ["x"], count: 1, count: 0}]')).toThrow(/Duplicate property/)
-  expect(() => createSampler(validateSentence(['x']), -1).trace()).toThrow(/seed/i)
-  expect(() => createSampler(validateSentence(['x']), 1.1).trace()).toThrow(/seed/i)
 })

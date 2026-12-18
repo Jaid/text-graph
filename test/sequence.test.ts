@@ -5,12 +5,12 @@ import {expect, test} from 'bun:test'
 import {SentenceValidationError, validateSentence} from '#src/main.ts'
 import {parseSource} from '#src/parser.ts'
 
-import {createSampler} from './helpers.ts'
+import {createTextGraph} from './helpers.ts'
 
 const collect = (sentence: Sentence, seeds = 400) => {
   const texts = new Set<string>
   for (let seed = 0; seed < seeds; seed++) {
-    texts.add(createSampler(sentence, seed).generate())
+    texts.add(createTextGraph(sentence, seed).generate())
   }
   return texts
 }
@@ -40,7 +40,7 @@ test('wrapping segments in a sequence changes no seed’s text', () => {
   const flat = ['Paint', ...inner, '.'] as const satisfies Sentence
   const wrapped = ['Paint', {sequence: inner}, '.'] as const satisfies Sentence
   for (let seed = 0; seed < 500; seed++) {
-    expect(createSampler(wrapped, seed).generate()).toBe(createSampler(flat, seed).generate())
+    expect(createTextGraph(wrapped, seed).generate()).toBe(createTextGraph(flat, seed).generate())
   }
 })
 test('chance includes or leaves out the whole sequence, and affixes only surround a body', () => {
@@ -75,7 +75,7 @@ test('fragments list the sequence among their ancestors, without a selection of 
     name: 'phrase',
     sequence: ['hi', ['!', '?']],
   }] as const satisfies Sentence
-  const result = createSampler(sentence, 3).trace()
+  const result = createTextGraph(sentence, 3).trace()
   const hi = result.fragments.find(fragment => fragment.text === 'hi')!
   expect(hi.id).toEqual([1, 0])
   expect(hi.ancestors).toEqual([{

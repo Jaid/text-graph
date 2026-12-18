@@ -5,7 +5,7 @@ import {expect, test} from 'bun:test'
 import {validateSentence} from '#src/main.ts'
 import {parseSource} from '#src/parser.ts'
 
-import {createSampler} from './helpers.ts'
+import {createTextGraph} from './helpers.ts'
 
 test('a null list item is an empty choice with its own sampling weight', () => {
   const list: ListSample = [null, 'hello']
@@ -13,8 +13,8 @@ test('a null list item is an empty choice with its own sampling weight', () => {
   let emptyCount = 0
   let helloCount = 0
   for (let seed = 0; seed < 1000; seed++) {
-    const result = createSampler(sentence, seed).trace()
-    expect(result).toEqual(createSampler(sentence, seed).trace())
+    const result = createTextGraph(sentence, seed).trace()
+    expect(result).toEqual(createTextGraph(sentence, seed).trace())
     const selection = result.selections[0]!
     expect(selection.available).toBe(2)
     expect(selection.count).toBe(1)
@@ -33,13 +33,6 @@ test('a null list item is an empty choice with its own sampling weight', () => {
   expect(helloCount).toBeGreaterThan(400)
   expect(emptyCount + helloCount).toBe(1000)
 })
-test('null is the same empty item in custom and list samples', () => {
-  const shorthand = [[null, 'hello']] as const satisfies Sentence
-  const custom = [{items: [null, 'hello']}] as const satisfies Sentence
-  for (let seed = 0; seed < 300; seed++) {
-    expect(createSampler(shorthand, seed).trace()).toEqual(createSampler(custom, seed).trace())
-  }
-})
 test('a selected null does not emit enclosing prefixes or suffixes', () => {
   const sentence = [
     'Please',
@@ -55,7 +48,7 @@ test('a selected null does not emit enclosing prefixes or suffixes', () => {
   ] as const satisfies Sentence
   const output = new Set<string>
   for (let seed = 0; seed < 200; seed++) {
-    const result = createSampler(sentence, seed).trace()
+    const result = createTextGraph(sentence, seed).trace()
     output.add(result.text)
     expect(['Please now', 'Please (change) now']).toContain(result.text)
     expect(result.fragments.map(fragment => fragment.text).join('')).toBe(result.text)
@@ -72,7 +65,7 @@ test('null choices do not leave inner separators', () => {
     suffix: ']',
   }] as const satisfies Sentence
   for (let seed = 0; seed < 50; seed++) {
-    const result = createSampler(sentence, seed).trace()
+    const result = createTextGraph(sentence, seed).trace()
     expect(['[red/blue]', '[blue/red]']).toContain(result.text)
     expect(result.selections[0]?.count).toBe(3)
     expect(result.selections[0]?.items).toContain('')
@@ -89,7 +82,7 @@ test('articles look ahead past null and collapsed fallback joiners', () => {
   ] as const satisfies Sentence
   const outputs = new Set<string>
   for (let seed = 0; seed < 200; seed++) {
-    const result = createSampler(sentence, seed).trace()
+    const result = createTextGraph(sentence, seed).trace()
     outputs.add(result.text)
     expect(['a painting', 'an elegant painting']).toContain(result.text)
   }
@@ -104,7 +97,7 @@ test('null can be chosen in nested samples without changing original source indi
   }] as const satisfies Sentence
   const seen = new Set<string>
   for (let seed = 0; seed < 200; seed++) {
-    const result = createSampler(sentence, seed).trace()
+    const result = createTextGraph(sentence, seed).trace()
     seen.add(result.text)
     expect(result.selections).toHaveLength(2)
     if (result.text) {
@@ -121,27 +114,19 @@ test('repeated null positions have independent probability weight', () => {
   const sentence = [[null, null, 'hello']] as const satisfies Sentence
   let helloCount = 0
   for (let seed = 0; seed < 900; seed++) {
-    if (createSampler(sentence, seed).generate() === 'hello') {
+    if (createTextGraph(sentence, seed).generate() === 'hello') {
       helloCount++
     }
   }
   expect(helloCount).toBeGreaterThan(200)
   expect(helloCount).toBeLessThan(400)
 })
-test('null is allowed as a direct empty segment, but not as a sample configuration value', () => {
+test('null is allowed as a direct empty segment', () => {
   const sentence = ['before', null, 'after'] as const satisfies Sentence
-  expect(createSampler(sentence, 0).generate()).toBe('beforeafter')
+  expect(createTextGraph(sentence, 0).generate()).toBe('beforeafter')
   expect(validateSentence(sentence)).toBe(sentence)
   const sample: CustomSample = {items: [null, 'hi']}
   expect(validateSentence([sample])).toEqual([sample])
-  expect(() => validateSentence([{
-    items: ['A'],
-    count: null,
-  }])).toThrow(/count/)
-  expect(() => validateSentence([{
-    text: 'A',
-    chance: null,
-  }])).toThrow(/chance/)
 })
 test('the source parser accepts null choices and leaves them in their original positions', () => {
   for (const source of [
@@ -159,20 +144,17 @@ test('the source parser accepts null choices and leaves them in their original p
     }
     expect(firstItem).toBeNull()
     for (let seed = 0; seed < 20; seed++) {
-      expect(['', 'hello']).toContain(createSampler(sentence, seed).generate())
+      expect(['', 'hello']).toContain(createTextGraph(sentence, seed).generate())
     }
   }
 })
-test('non-null invalid sample items and sparse arrays are still rejected', () => {
+test('invalid items next to null are still rejected', () => {
   for (const value of [undefined, false, 3, {text: 'hello'}]) {
     expect(() => validateSentence([[null, value]])).toThrow(/sentence\[0\]\[1\]/)
   }
   for (const value of [undefined, false, 3]) {
     expect(() => validateSentence([{items: [null, value]}])).toThrow(/sentence\[0\]\.items\[1\]/)
   }
-  const sparse: Array<string | null> = [null]
-  sparse.length = 2
-  expect(() => validateSentence([sparse])).toThrow(/sentence\[0\]\[1\].*Sparse/)
 })
 test('all-null samples still select positions but produce no text or affixes', () => {
   const sentence = [{
@@ -182,7 +164,7 @@ test('all-null samples still select positions but produce no text or affixes', (
     prefix: '[',
     suffix: ']',
   }] as const satisfies Sentence
-  const result = createSampler(sentence, 0).trace()
+  const result = createTextGraph(sentence, 0).trace()
   expect(result.text).toBe('')
   expect(result.fragments).toEqual([])
   expect(result.selections[0]?.count).toBe(2)

@@ -1,6 +1,6 @@
 import type {Sentence} from '#src/main.ts'
 
-// Captured from the reviewed playground before extracting the package.
+// Seeded outputs must stay stable across releases so that stored seeds reproduce the same text.
 export const goldenSentence = [
   {
     text: 'Paint',
