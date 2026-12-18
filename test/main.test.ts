@@ -2,7 +2,7 @@ import type {GenerationResult, IndefiniteArticle, InnerJoiner, JoinSegment, Oute
 
 import {expect, test} from 'bun:test'
 
-import {SentenceValidationError, space, validateSentence} from '#src/main.ts'
+import {pilcrow, SentenceValidationError, space, validateSentence} from '#src/main.ts'
 
 import {goldenCases, goldenSentence} from './fixtures/golden.ts'
 import {createTextGraph, must} from './helpers.ts'
@@ -281,12 +281,14 @@ test('deep-frozen shared inputs remain unchanged through validation and generati
   expect(sentence).toEqual(before)
   expect(sentence[1].items[0]).toBe(sentence[1].items[1])
 })
-test('the exported space is a frozen fallback joiner that sentences can share', () => {
-  expect(Object.isFrozen(space)).toBe(true)
-  const sentence = [space, 'Hello', space, [null, 'big'], space, 'world', space] as const satisfies Sentence
-  expect(validateSentence(sentence)).toBe(sentence)
-  const outputs = new Set(Array.from({length: 50}, (_, seed) => createTextGraph(sentence, seed).generate()))
-  expect(outputs).toEqual(new Set(['Hello world', 'Hello big world']))
+test('the exported joiners are frozen fallback joiners that sentences can share', () => {
+  for (const [joiner, separator] of [[space, ' '], [pilcrow, '\n\n']] as const) {
+    expect(Object.isFrozen(joiner)).toBe(true)
+    const sentence = [joiner, 'Hello', joiner, [null, 'big'], joiner, 'world', joiner] as const satisfies Sentence
+    expect(validateSentence(sentence)).toBe(sentence)
+    const outputs = new Set(Array.from({length: 50}, (_, seed) => createTextGraph(sentence, seed).generate()))
+    expect(outputs).toEqual(new Set([['Hello', 'world'].join(separator), ['Hello', 'big', 'world'].join(separator)]))
+  }
 })
 test('recursive cycles are rejected while repeated references are valid', () => {
   const cyclic: {items: Array<unknown>} = {items: []}
