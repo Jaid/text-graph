@@ -1,22 +1,22 @@
-import type {CustomSample, Sentence, SequenceSegment} from '#src/main.ts'
+import type {CustomSample, Plan, SequenceSegment} from '#src/main.ts'
 
 import {expect, test} from 'bun:test'
 
-import {SentenceValidationError, validateSentence} from '#src/main.ts'
+import {PlanValidationError, validatePlan} from '#src/main.ts'
 import {parseSource} from '#src/parser.ts'
 
 import {createTextGraph} from './helpers.ts'
 
-const collect = (sentence: Sentence, seeds = 400) => {
+const collect = (plan: Plan, seeds = 400) => {
   const texts = new Set<string>
   for (let seed = 0; seed < seeds; seed++) {
-    texts.add(createTextGraph(sentence, seed).generate())
+    texts.add(createTextGraph(plan, seed).generate())
   }
   return texts
 }
 test('a sequence emits its segments in order, choices included', () => {
-  const sentence = [{sequence: ['A', ['b', 'c'], 'D']}] as const satisfies Sentence
-  expect(collect(sentence)).toEqual(new Set(['AbD', 'AcD']))
+  const plan = [{sequence: ['A', ['b', 'c'], 'D']}] as const satisfies Plan
+  expect(collect(plan)).toEqual(new Set(['AbD', 'AcD']))
 })
 test('wrapping segments in a sequence changes no seed’s text', () => {
   const inner = [
@@ -36,26 +36,26 @@ test('wrapping segments in a sequence changes no seed’s text', () => {
       },
       joiner: ' and ',
     },
-  ] as const satisfies Sentence
-  const flat = ['Paint', ...inner, '.'] as const satisfies Sentence
-  const wrapped = ['Paint', {sequence: inner}, '.'] as const satisfies Sentence
+  ] as const satisfies Plan
+  const flat = ['Paint', ...inner, '.'] as const satisfies Plan
+  const wrapped = ['Paint', {sequence: inner}, '.'] as const satisfies Plan
   for (let seed = 0; seed < 500; seed++) {
     expect(createTextGraph(wrapped, seed).generate()).toBe(createTextGraph(flat, seed).generate())
   }
 })
 test('chance includes or leaves out the whole sequence, and affixes only surround a body', () => {
-  const sentence = ['A', {
+  const plan = ['A', {
     chance: 50,
     prefix: '; ',
     suffix: '!',
     sequence: [['b', 'c'], ' d'],
-  }] as const satisfies Sentence
-  expect(collect(sentence)).toEqual(new Set(['A', 'A; b d!', 'A; c d!']))
+  }] as const satisfies Plan
+  expect(collect(plan)).toEqual(new Set(['A', 'A; b d!', 'A; c d!']))
   const empty = ['A', {
     prefix: '[',
     suffix: ']',
     sequence: [null, [null], {sequence: []}],
-  }] as const satisfies Sentence
+  }] as const satisfies Plan
   expect(collect(empty, 20)).toEqual(new Set(['A']))
 })
 test('joiners at the edge of a sequence stay inside its affixes, and joiners alone get none', () => {
@@ -83,15 +83,15 @@ test('articles and fallback joiners see across sequence boundaries', () => {
     token: 'a',
     suffix: ' ',
   }, {sequence: [['apple', 'pear']]}])).toEqual(new Set(['an apple', 'a pear']))
-  const sentence = ['Hello', {sequence: [{joiner: ' '}, [null, 'big'], {joiner: ' '}]}, 'world'] as const satisfies Sentence
-  expect(collect(sentence)).toEqual(new Set(['Hello world', 'Hello big world']))
+  const plan = ['Hello', {sequence: [{joiner: ' '}, [null, 'big'], {joiner: ' '}]}, 'world'] as const satisfies Plan
+  expect(collect(plan)).toEqual(new Set(['Hello world', 'Hello big world']))
 })
 test('fragments list the sequence among their ancestors, without a selection of its own', () => {
-  const sentence = ['Say ', {
+  const plan = ['Say ', {
     name: 'phrase',
     sequence: ['hi', ['!', '?']],
-  }] as const satisfies Sentence
-  const result = createTextGraph(sentence, 3).trace()
+  }] as const satisfies Plan
+  const result = createTextGraph(plan, 3).trace()
   const hi = result.fragments.find(fragment => fragment.text === 'hi')!
   expect(hi.id).toEqual([1, 0])
   expect(hi.ancestors).toEqual([{
@@ -104,39 +104,39 @@ test('fragments list the sequence among their ancestors, without a selection of 
     id: [1],
     name: 'phrase',
   }, {id: [1, 1]}])
-  expect(result.selections.map(selection => selection.path)).toEqual(['sentence[1].sequence[1]'])
+  expect(result.selections.map(selection => selection.path)).toEqual(['plan[1].sequence[1]'])
   expect(result.fragments.map(fragment => fragment.text).join('')).toBe(result.text)
 })
-test('sequences are validated like sentences', () => {
-  const fails = (sentence: unknown, path: string, message: RegExp) => {
+test('sequences are validated like plans', () => {
+  const fails = (plan: unknown, path: string, message: RegExp) => {
     let error: unknown
     try {
-      validateSentence(sentence)
+      validatePlan(plan)
     } catch (error_) {
       error = error_
     }
-    expect(error).toBeInstanceOf(SentenceValidationError)
-    expect((error as SentenceValidationError).path).toBe(path)
-    expect((error as SentenceValidationError).message).toMatch(message)
+    expect(error).toBeInstanceOf(PlanValidationError)
+    expect((error as PlanValidationError).path).toBe(path)
+    expect((error as PlanValidationError).message).toMatch(message)
   }
-  fails([{sequence: 'A'}], 'sentence[0].sequence', /array of segments/)
-  fails([{sequence: ['A', {text: 1}]}], 'sentence[0].sequence[1].text', /string/)
+  fails([{sequence: 'A'}], 'plan[0].sequence', /array of segments/)
+  fails([{sequence: ['A', {text: 1}]}], 'plan[0].sequence[1].text', /string/)
   fails([{
     sequence: [],
     count: 1,
-  }], 'sentence[0]', /Unknown property “count”/)
+  }], 'plan[0]', /Unknown property “count”/)
   fails([{
     sequence: [],
     items: [],
-  }], 'sentence[0]', /Unknown property “sequence”/)
-  fails([{sequence: [[1]]}], 'sentence[0].sequence[0][0]', /only strings or null/)
+  }], 'plan[0]', /Unknown property “sequence”/)
+  fails([{sequence: [[1]]}], 'plan[0].sequence[0][0]', /only strings or null/)
   const cyclic: {sequence: Array<unknown>} = {sequence: []}
   cyclic.sequence.push(cyclic)
-  fails([cyclic], 'sentence[0].sequence[0]', /circular/)
+  fails([cyclic], 'plan[0].sequence[0]', /circular/)
   const shared = {sequence: ['x']} as const satisfies SequenceSegment
-  expect(() => validateSentence([shared, {sequence: [shared]}])).not.toThrow()
+  expect(() => validatePlan([shared, {sequence: [shared]}])).not.toThrow()
 })
 test('the parser reads sequences as literal data', () => {
-  const sentence = parseSource("const sentence = ['A', {chance: 50, sequence: [' ', ['b', 'c']]}]")
-  expect(collect(sentence)).toEqual(new Set(['A', 'A b', 'A c']))
+  const plan = parseSource("const plan = ['A', {chance: 50, sequence: [' ', ['b', 'c']]}]")
+  expect(collect(plan)).toEqual(new Set(['A', 'A b', 'A c']))
 })

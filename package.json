@@ -2,7 +2,7 @@
   "name": "text-graph",
   "version": "0.2.0",
   "type": "module",
-  "description": "Deterministic text generation from composable sentence segments",
+  "description": "Deterministic text generation from composable segments",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {

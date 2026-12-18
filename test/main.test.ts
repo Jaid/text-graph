@@ -1,10 +1,10 @@
-import type {GenerationResult, IndefiniteArticle, InnerJoiner, JoinSegment, OuterJoiner, Sample, Segment, Sentence, TextSegment} from '#src/main.ts'
+import type {GenerationResult, IndefiniteArticle, InnerJoiner, JoinSegment, OuterJoiner, Plan, Sample, Segment, TextSegment} from '#src/main.ts'
 
 import {expect, test} from 'bun:test'
 
-import {pilcrow, SentenceValidationError, space, validateSentence} from '#src/main.ts'
+import {pilcrow, PlanValidationError, space, validatePlan} from '#src/main.ts'
 
-import {goldenCases, goldenSentence} from './fixtures/golden.ts'
+import {goldenCases, goldenPlan} from './fixtures/golden.ts'
 import {createTextGraph, must} from './helpers.ts'
 
 const freezeDeep = <Value>(value: Value): Value => {
@@ -17,17 +17,17 @@ const freezeDeep = <Value>(value: Value): Value => {
   return value
 }
 test('the instance API generates text and traces provenance', () => {
-  const sentence: Sentence = ['Make ', {
+  const plan: Plan = ['Make ', {
     token: 'a',
     suffix: ' ',
   }, {
     name: 'subject',
     text: 'hourglass',
   }]
-  const text: string = createTextGraph(sentence, 42).generate()
-  const result: GenerationResult = createTextGraph(sentence, 42).trace()
+  const text: string = createTextGraph(plan, 42).generate()
+  const result: GenerationResult = createTextGraph(plan, 42).trace()
   expect(text).toBe('Make an hourglass')
-  expect(createTextGraph(sentence, 42).generate()).toBe(text)
+  expect(createTextGraph(plan, 42).generate()).toBe(text)
   expect(result.text).toBe(text)
   expect(result.fragments.map(fragment => fragment.text).join('')).toBe(text)
   expect(result.fragments.find(fragment => fragment.name === 'subject')?.id).toEqual([2])
@@ -53,12 +53,12 @@ test('public input types accept independently declared readonly arrays', () => {
     count: undefined,
     chance: undefined,
   }
-  const readonlySentence: ReadonlyArray<Segment> = Object.freeze([{
+  const readonlyPlan: ReadonlyArray<Segment> = Object.freeze([{
     token: 'a',
     suffix: ' ',
   } as const, sample])
-  const sentence: Sentence = readonlySentence
-  expect(createTextGraph(sentence, 0).generate()).toBe('an hour')
+  const plan: Plan = readonlyPlan
+  expect(createTextGraph(plan, 0).generate()).toBe('an hour')
 })
 test('standalone semantic types include their shared configuration', () => {
   const opening: TextSegment = {
@@ -89,15 +89,15 @@ test('standalone semantic types include their shared configuration', () => {
   expect(createTextGraph([opening, article, gap, subject], 0).generate()).toBe('Make an hourglass.')
 })
 test('validation returns the original input without normalizing its properties', () => {
-  const sentence = [{
+  const plan = [{
     text: 'kept',
     name: undefined,
     prefix: undefined,
     chance: undefined,
   }]
-  expect(validateSentence(sentence)).toBe(sentence)
+  expect(validatePlan(plan)).toBe(plan)
   for (const key of ['name', 'prefix', 'chance']) {
-    expect(Object.hasOwn(must(sentence[0]), key)).toBe(true)
+    expect(Object.hasOwn(must(plan[0]), key)).toBe(true)
   }
 })
 test('optional undefined values behave exactly like omitted values', () => {
@@ -111,7 +111,7 @@ test('optional undefined values behave exactly like omitted values', () => {
     items: ['A', 'B'],
     count: 2,
     joiner: {between: '|'},
-  }] as const satisfies Sentence
+  }] as const satisfies Plan
   const explicit = [
     {
       token: 'a',
@@ -155,75 +155,75 @@ test('optional undefined values behave exactly like omitted values', () => {
         last: undefined,
       },
     },
-  ] as const satisfies Sentence
+  ] as const satisfies Plan
   for (const seed of [0, 42, 123]) {
     expect(createTextGraph(explicit, seed).trace()).toEqual(createTextGraph(omitted, seed).trace())
   }
-  expect(validateSentence(explicit)).toBe(explicit)
+  expect(validatePlan(explicit)).toBe(explicit)
 })
 test('null remains invalid for optional properties', () => {
   for (const key of ['name', 'chance', 'prefix', 'suffix', 'an']) {
-    expect(() => validateSentence([{
+    expect(() => validatePlan([{
       text: 'A',
       [key]: null,
-    }])).toThrow(SentenceValidationError)
+    }])).toThrow(PlanValidationError)
   }
   for (const key of ['count', 'joiner']) {
-    expect(() => validateSentence([{
+    expect(() => validatePlan([{
       items: ['A'],
       [key]: null,
-    }])).toThrow(SentenceValidationError)
+    }])).toThrow(PlanValidationError)
   }
-  expect(() => validateSentence([{
+  expect(() => validatePlan([{
     text: 'A',
     suffix: {
       text: ' ',
       merge: null,
     },
-  }])).toThrow(SentenceValidationError)
+  }])).toThrow(PlanValidationError)
   for (const key of ['first', 'last']) {
-    expect(() => validateSentence([{
+    expect(() => validatePlan([{
       items: ['A'],
       joiner: {
         between: ', ',
         [key]: null,
       },
-    }])).toThrow(SentenceValidationError)
+    }])).toThrow(PlanValidationError)
   }
 })
 test('sparse arrays are rejected at their missing segment path', () => {
-  const sentence: Array<unknown> = []
-  sentence.length = 2
-  sentence[1] = 'A'
+  const plan: Array<unknown> = []
+  plan.length = 2
+  plan[1] = 'A'
   const items: Array<unknown> = []
   items.length = 2
   items[1] = 'A'
-  for (const [value, path] of [[sentence, 'sentence[0]'], [[{
+  for (const [value, path] of [[plan, 'plan[0]'], [[{
     items,
     count: 0,
-  }], 'sentence[0].items[0]']] as const) {
+  }], 'plan[0].items[0]']] as const) {
     let caught: unknown
     try {
-      validateSentence(value)
+      validatePlan(value)
     } catch (error) {
       caught = error
     }
-    expect(caught).toBeInstanceOf(SentenceValidationError)
-    if (!(caught instanceof SentenceValidationError)) {
+    expect(caught).toBeInstanceOf(PlanValidationError)
+    if (!(caught instanceof PlanValidationError)) {
       throw new Error('Expected a validation error')
     }
     expect(caught.path).toBe(path)
   }
-  expect(() => validateSentence([undefined])).toThrow(SentenceValidationError)
-  expect(() => validateSentence([{
+  expect(() => validatePlan([undefined])).toThrow(PlanValidationError)
+  expect(() => validatePlan([{
     items: [undefined],
     count: 0,
-  }])).toThrow(SentenceValidationError)
+  }])).toThrow(PlanValidationError)
 })
 test('validation errors identify the invalid data path and remain TypeErrors', () => {
   let caught: unknown
   try {
-    validateSentence([{items: [{
+    validatePlan([{items: [{
       text: 'A',
       chance: 101,
     }]}])
@@ -231,10 +231,10 @@ test('validation errors identify the invalid data path and remain TypeErrors', (
     caught = error
   }
   expect(caught).toBeInstanceOf(TypeError)
-  if (!(caught instanceof SentenceValidationError)) {
+  if (!(caught instanceof PlanValidationError)) {
     throw new Error('Expected a validation error')
   }
-  expect(caught.path).toBe('sentence[0].items[0].chance')
+  expect(caught.path).toBe('plan[0].items[0].chance')
 })
 test('deep-frozen shared inputs remain unchanged through validation and generation', () => {
   const shared = {
@@ -242,7 +242,7 @@ test('deep-frozen shared inputs remain unchanged through validation and generati
     text: 'hour',
     suffix: ' ',
   } as const
-  const sentence = freezeDeep([
+  const plan = freezeDeep([
     {
       name: 'article',
       token: 'a',
@@ -271,43 +271,43 @@ test('deep-frozen shared inputs remain unchanged through validation and generati
         merge: true,
       },
     },
-  ] as const satisfies Sentence)
-  const before = structuredClone(sentence)
-  expect(validateSentence(sentence)).toBe(sentence)
-  const first = createTextGraph(sentence, 123).trace()
+  ] as const satisfies Plan)
+  const before = structuredClone(plan)
+  expect(validatePlan(plan)).toBe(plan)
+  const first = createTextGraph(plan, 123).trace()
   expect(first.text).toBe('an hour and hour ends')
-  expect(createTextGraph(sentence, 123).generate()).toBe(first.text)
-  expect(createTextGraph(sentence, 123).trace()).toEqual(first)
-  expect(sentence).toEqual(before)
-  expect(sentence[1].items[0]).toBe(sentence[1].items[1])
+  expect(createTextGraph(plan, 123).generate()).toBe(first.text)
+  expect(createTextGraph(plan, 123).trace()).toEqual(first)
+  expect(plan).toEqual(before)
+  expect(plan[1].items[0]).toBe(plan[1].items[1])
 })
-test('the exported joiners are frozen fallback joiners that sentences can share', () => {
+test('the exported joiners are frozen fallback joiners that plans can share', () => {
   for (const [joiner, separator] of [[space, ' '], [pilcrow, '\n\n']] as const) {
     expect(Object.isFrozen(joiner)).toBe(true)
-    const sentence = [joiner, 'Hello', joiner, [null, 'big'], joiner, 'world', joiner] as const satisfies Sentence
-    expect(validateSentence(sentence)).toBe(sentence)
-    const outputs = new Set(Array.from({length: 50}, (_, seed) => createTextGraph(sentence, seed).generate()))
+    const plan = [joiner, 'Hello', joiner, [null, 'big'], joiner, 'world', joiner] as const satisfies Plan
+    expect(validatePlan(plan)).toBe(plan)
+    const outputs = new Set(Array.from({length: 50}, (_, seed) => createTextGraph(plan, seed).generate()))
     expect(outputs).toEqual(new Set([['Hello', 'world'].join(separator), ['Hello', 'big', 'world'].join(separator)]))
   }
 })
 test('recursive cycles are rejected while repeated references are valid', () => {
   const cyclic: {items: Array<unknown>} = {items: []}
   cyclic.items.push(cyclic)
-  expect(() => validateSentence([cyclic])).toThrow(/circular|cycle/i)
+  expect(() => validatePlan([cyclic])).toThrow(/circular|cycle/i)
   const shared = {text: 'A'}
-  expect(validateSentence([shared, shared])).toEqual([shared, shared])
+  expect(validatePlan([shared, shared])).toEqual([shared, shared])
 })
 test('inherited discriminators cannot change the validated semantic kind', () => {
   for (const [key, value] of [['items', ['inherited']], ['sequence', ['inherited']], ['token', 'a'], ['text', 'inherited'], ['joiner', ' ']] as const) {
     const own = key === 'text' ? {items: ['actual']} : {text: 'actual'}
     const segment: unknown = Object.assign(Object.create({[key]: value}), own)
-    expect(() => validateSentence([segment])).toThrow(SentenceValidationError)
+    expect(() => validatePlan([segment])).toThrow(PlanValidationError)
   }
 })
 test('seeds keep reproducing the golden fixture', () => {
   for (const fixture of goldenCases) {
-    const result = createTextGraph(goldenSentence, fixture.seed).trace()
-    expect(createTextGraph(goldenSentence, fixture.seed).generate()).toBe(fixture.text)
+    const result = createTextGraph(goldenPlan, fixture.seed).trace()
+    expect(createTextGraph(goldenPlan, fixture.seed).generate()).toBe(fixture.text)
     expect(result.text).toBe(fixture.text)
     const style = result.selections.find(selection => selection.name === 'style')
     expect(style?.items).toEqual(fixture.style)

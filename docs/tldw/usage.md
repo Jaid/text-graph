@@ -1,6 +1,6 @@
-# Sentence data
+# Plans
 
-A `Sentence` is a readonly array of segments. Custom-sample `items`, sequences and list samples accept readonly arrays, so plain arrays and `as const satisfies Sentence` both work.
+A `Plan` is a readonly array of segments. Custom-sample `items`, sequences and list samples accept readonly arrays, so plain arrays and `as const satisfies Plan` both work.
 
 | Segment | Meaning |
 | --- | --- |
@@ -40,18 +40,18 @@ type ListSample = ReadonlyArray<string | null>
 A `ListSample` is a complete segment: it selects **exactly one** entry from a nonempty list. Entries may be strings or `null`; a selected `null` emits nothing. It is equivalent to a custom sample with just `items`, but it has no configuration or name:
 
 ```ts
-const sentence = [
+const plan = [
   'Paint ',
   {token: 'a', suffix: ' '},
   ['oil painting', 'abstract landscape'],
-] as const satisfies Sentence
+] as const satisfies Plan
 
-const textGraph = new TextGraph(sentence, 42)
+const textGraph = new TextGraph(plan, 42)
 const result = textGraph.trace()
 // The selected subject has an original index ID such as [2, 1].
 ```
 
-The outer array is always the sentence. `['A', 'B']` emits `AB`; `[['A', 'B']]` samples one of the two strings. In particular, `[[null, 'hello']]` yields either `''` or `'hello'` with equal probability; `[null, 'hello']` alone is a sentence that always emits `'hello'`. `null` is weighted like any other item, not removed before sampling. `ListSample` entries must be strings or `null` – not objects, numbers or nested arrays. Use `CustomSample` for options such as `count`, `chance`, `prefix`, `suffix`, `joiner` or `name`, or to sample arbitrary nested segments.
+The outer array is always the plan. `['A', 'B']` emits `AB`; `[['A', 'B']]` samples one of the two strings. In particular, `[[null, 'hello']]` yields either `''` or `'hello'` with equal probability; `[null, 'hello']` alone is a plan that always emits `'hello'`. `null` is weighted like any other item, not removed before sampling. `ListSample` entries must be strings or `null` – not objects, numbers or nested arrays. Use `CustomSample` for options such as `count`, `chance`, `prefix`, `suffix`, `joiner` or `name`, or to sample arbitrary nested segments.
 
 ## Custom samples and counts
 
@@ -72,17 +72,17 @@ Inner joiners are inserted only between surviving child outputs; a selected `nul
 
 ## Sequences
 
-An array inside a sentence is a list sample, so it can’t group segments. A `SequenceSegment` does: it emits its segments in order, like a nested sentence, and is included or left out as a whole.
+An array inside a plan is a list sample, so it can’t group segments. A `SequenceSegment` does: it emits its segments in order, like a nested plan, and is included or left out as a whole.
 
 ```ts
-const sentence = [
+const plan = [
   'Please enhance this image',
   {
     chance: 50,
     prefix: '; ',
     sequence: [['Recover', 'Restore'], ' fine details and ', ['contrast', 'texture']],
   },
-] as const satisfies Sentence
+] as const satisfies Plan
 ```
 
 This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
@@ -90,18 +90,18 @@ This emits `Please enhance this image` or one of four endings like `Please enhan
 ## Inclusion chance
 
 ```ts
-const sentence = [
+const plan = [
   'A',
   {text: ' vivid', chance: 50},
   ' painting',
-] satisfies Sentence
+] satisfies Plan
 ```
 
 `chance` is a finite percentage from `0` to `100` on configurable semantic segments (including `CustomSample`), including fractional values. A failed chance omits the whole segment and its affixes. A skipped sample does not roll any of its children.
 
 A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello', chance: 50}`. Both emit `'hello'` about half the time, but they consume the random stream differently and need not agree for the same seed. Chance is evaluated before a segment’s count and choices. The endpoints `0` and `100` do not consume random draws. Selected children that fail their own chance are not replaced with other items; a sample’s count describes selected positions, not a guaranteed number of emitted outputs.
 
-The random stream follows sentence order and selected child order. Editing an earlier random choice can change later choices for the same seed. Segment names are metadata and do not influence randomness.
+The random stream follows plan order and selected child order. Editing an earlier random choice can change later choices for the same seed. Segment names are metadata and do not influence randomness.
 
 # Joining without normalization
 
@@ -134,13 +134,13 @@ Only a suffix followed by a prefix can merge. Literal whitespace blocks that adj
 Use a `JoinSegment` when optional content may otherwise remove a needed separator:
 
 ```ts
-const sentence = [
+const plan = [
   'Hello',
   {name: 'fallback', joiner: ' '},
   {text: 'beautiful', chance: 50, prefix: ' ', suffix: ' '},
   {name: 'fallback', joiner: ' '},
   'world',
-] as const satisfies Sentence
+] as const satisfies Plan
 ```
 
 This emits either `Hello beautiful world` or `Hello world`. A fallback is active only when real body content exists before and after it, after sampling and chance. Leading, trailing and isolated fallback joiners emit nothing. Joiners cannot anchor one another, and a sample or sequence that contains only joiners emits them without its affixes.
@@ -153,11 +153,11 @@ import TextGraph, {space} from 'text-graph'
 const textGraph = new TextGraph(['Please', space, [null, 'quickly'], space, 'paint', space, ['an owl', 'a fox']])
 ```
 
-This emits `Please paint an owl`, `Please quickly paint a fox` and the other two combinations. For paragraphs, `pilcrow` separates surviving content with a blank line (`\n\n`). Both are frozen `JoinSegment` objects, so sentences can share them freely. They have no name; write `{name: '…', joiner: ' '}` where a trace should label the separator.
+This emits `Please paint an owl`, `Please quickly paint a fox` and the other two combinations. For paragraphs, `pilcrow` separates surviving content with a blank line (`\n\n`). Both are frozen `JoinSegment` objects, so plans can share them freely. They have no name; write `{name: '…', joiner: ' '}` where a trace should label the separator.
 
 ## Sentences
 
-`sentence(…segments)` builds a grammatical sentence: a sequence that puts `space` between its segments and ends with a period. `sentence.question(…)` ends with `?` and `sentence.exclamation(…)` with `!`. It is unrelated to the `Sentence` type, which is the whole input.
+`sentence(…segments)` builds a grammatical sentence: a sequence that puts `space` between its segments and ends with a period. `sentence.question(…)` ends with `?` and `sentence.exclamation(…)` with `!`.
 
 ```ts
 import TextGraph, {sentence, space} from 'text-graph'

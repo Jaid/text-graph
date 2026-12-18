@@ -1,7 +1,7 @@
-import type {Sentence} from './types.ts'
+import type {Plan} from './types.ts'
 
 import {MAX_DEPTH} from './internal.ts'
-import {validateSentence} from './validate.ts'
+import {validatePlan} from './validate.ts'
 
 const MAX_SOURCE_LENGTH = 1_000_000
 const MAX_TOKENS = 100_000
@@ -13,11 +13,11 @@ type Token = {
 }
 
 /**
- * Parse and validate literal sentence data without evaluating code.
+ * Parse and validate literal plan data without evaluating code.
  *
- * Accepts JSON, JavaScript-style literals and a `const sentence = […]` declaration, optionally preceded by type aliases. This is a data parser, not a JavaScript or TypeScript evaluator.
+ * Accepts JSON, JavaScript-style literals and a `const plan = […]` declaration, optionally preceded by type aliases. This is a data parser, not a JavaScript or TypeScript evaluator.
  */
-export function parseSource(input: string): Sentence {
+export function parseSource(input: string): Plan {
   if (typeof input !== 'string') {
     throw new TypeError('Source must be text.')
   }
@@ -28,7 +28,7 @@ export function parseSource(input: string): Sentence {
   const source = fence?.[2] ?? input
   const offset = fence?.[1]?.length ?? 0
   const parser = new LiteralParser(source, input, offset)
-  return validateSentence(parser.parse())
+  return validatePlan(parser.parse())
 }
 
 /**
@@ -83,12 +83,12 @@ class LiteralParser {
     this.match('export')
     if (this.is('const') || this.is('let') || this.is('var')) {
       this.take()
-      this.expect('sentence')
+      this.expect('plan')
       if (this.match(':')) {
         let annotation = 0
         while (!this.is('=') && this.peek().kind !== 'eof') {
           if (this.is(';')) {
-            this.error('Expected “=” after the sentence type.')
+            this.error('Expected “=” after the plan type.')
           }
           this.take()
           annotation++
@@ -100,20 +100,20 @@ class LiteralParser {
       this.expect('=')
     }
     if (!this.is('[')) {
-      this.error('Start with an array or const sentence = […]. Only literal data is supported.')
+      this.error('Start with an array or const plan = […]. Only literal data is supported.')
     }
     const result = this.value(0)
     if (this.match('as')) {
       if (!this.match('const')) {
-        this.expect('Sentence')
+        this.expect('Plan')
       }
     }
     if (this.match('satisfies')) {
-      this.expect('Sentence')
+      this.expect('Plan')
     }
     this.match(';')
     if (this.peek().kind !== 'eof') {
-      this.error('Only literal sentence data is supported; remove additional expressions or statements.')
+      this.error('Only literal plan data is supported; remove additional expressions or statements.')
     }
     return result
   }
@@ -249,7 +249,7 @@ class LiteralParser {
       this.take()
       consumed++
     }
-    this.error('Add a const sentence = […] declaration after the types.')
+    this.error('Add a const plan = […] declaration after the types.')
   }
 
   private take(): Token {

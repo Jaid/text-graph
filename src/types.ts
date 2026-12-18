@@ -18,7 +18,7 @@ export interface TextGraphOptions {
 export type TextGraphInput = tinyhand.Wrap<'seed', TextGraphOptions>
 
 /**
- * A segment’s original indices in the sentence and nested sample item arrays.
+ * A segment’s original indices in the plan and nested sample item arrays.
  */
 export type SegmentId = ReadonlyArray<number>
 
@@ -102,16 +102,16 @@ export interface JoinSegment extends SegmentConfiguration, SegmentMetadata {
 }
 
 /**
- * Segments in a fixed order, like a nested sentence, that are included or left out together.
+ * Segments in a fixed order, like a nested plan, that are included or left out together.
  */
 export interface SequenceSegment extends SegmentConfiguration, SegmentMetadata {
-  readonly sequence: Sentence
+  readonly sequence: Plan
 }
 
 export type SemanticSegment = IndefiniteArticle | JoinSegment | Sample | SequenceSegment | TextSegment
 
 export type Segment = SemanticSegment | string | null
-export type Sentence = ReadonlyArray<Segment>
+export type Plan = ReadonlyArray<Segment>
 
 export interface SegmentReference {
   readonly id: SegmentId

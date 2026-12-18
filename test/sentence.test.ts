@@ -1,12 +1,12 @@
-import type {Sentence} from '#src/main.ts'
+import type {Plan} from '#src/main.ts'
 
 import {expect, test} from 'bun:test'
 
-import {sentence, space, validateSentence} from '#src/main.ts'
+import {sentence, space, validatePlan} from '#src/main.ts'
 
 import {createTextGraph} from './helpers.ts'
 
-const collect = (segments: Sentence, seeds = 200) => {
+const collect = (segments: Plan, seeds = 200) => {
   const texts = new Set<string>
   for (let seed = 0; seed < seeds; seed++) {
     texts.add(createTextGraph(segments, seed).generate())
@@ -36,8 +36,8 @@ test('sentences compose with joiners, articles and samples', () => {
     sentence('Paint', article, ['owl', 'apple']),
     space,
     {items: [sentence.question('Why'), sentence.exclamation('Now')]},
-  ] as const satisfies Sentence
-  expect(validateSentence(segments)).toBe(segments)
+  ] as const satisfies Plan
+  expect(validatePlan(segments)).toBe(segments)
   expect(collect(segments)).toEqual(new Set(['Paint an owl. Why?', 'Paint an apple. Why?', 'Paint an owl. Now!', 'Paint an apple. Now!']))
 })
 test('the sentence builders cannot be replaced', () => {

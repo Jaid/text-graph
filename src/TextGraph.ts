@@ -1,20 +1,20 @@
-import type {GenerationResult, Seed, Sentence, TextGraphInput} from './types.ts'
+import type {GenerationResult, Plan, Seed, TextGraphInput} from './types.ts'
 
 import tinyhand from 'tinyhand'
 
-import {generateSentence} from './generate.ts'
+import {runPlan} from './generate.ts'
 import {normalizeSeed} from './seed.ts'
-import {validateSentence} from './validate.ts'
+import {validatePlan} from './validate.ts'
 
 /**
- * Generate text from a reusable sentence, with an optional default seed.
+ * Generate text from a reusable plan, with an optional default seed.
  */
 export default class TextGraph {
+  readonly plan: Plan
   readonly seed: Seed | undefined
-  readonly sentence: Sentence
 
-  constructor(sentence: Sentence, options?: TextGraphInput) {
-    this.sentence = validateSentence(sentence)
+  constructor(plan: Plan, options?: TextGraphInput) {
+    this.plan = validatePlan(plan)
     if (options !== undefined) {
       const {seed} = tinyhand('seed', options)
       normalizeSeed(seed)
@@ -36,6 +36,6 @@ export default class TextGraph {
    */
   trace(seed?: Seed): GenerationResult {
     const selectedSeed = seed === undefined ? this.seed : seed
-    return generateSentence(this.sentence, selectedSeed === undefined ? Math.floor(Math.random() * 4_294_967_296) : selectedSeed)
+    return runPlan(this.plan, selectedSeed === undefined ? Math.floor(Math.random() * 4_294_967_296) : selectedSeed)
   }
 }

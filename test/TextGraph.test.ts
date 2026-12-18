@@ -1,30 +1,30 @@
-import type {Sentence, TextGraphInput, TextGraphOptions} from '#src/main.ts'
+import type {Plan, TextGraphInput, TextGraphOptions} from '#src/main.ts'
 
 import {expect, spyOn, test} from 'bun:test'
 
-import TextGraph, {SentenceValidationError} from '#src/main.ts'
+import TextGraph, {PlanValidationError} from '#src/main.ts'
 
-import {goldenSentence} from './fixtures/golden.ts'
+import {goldenPlan} from './fixtures/golden.ts'
 
-const sentence = [
+const plan = [
   'The ',
   ['sky', 'dog', 'cat'],
   ' is ',
   ['blue', 'green', 'red'],
   '.',
-] as const satisfies Sentence
+] as const satisfies Plan
 test('the minimal example constructs a reusable TextGraph without options', () => {
-  const textGraph = new TextGraph(sentence)
+  const textGraph = new TextGraph(plan)
   expect(textGraph.generate()).toMatch(/^The (cat|dog|sky) is (blue|green|red)\.$/)
   expect(textGraph.seed).toBeUndefined()
-  expect(textGraph.sentence).toBe(sentence)
+  expect(textGraph.plan).toBe(plan)
 })
 test('constructor seed shorthands and options objects produce identical traces', () => {
   for (const seed of [0, 1, 42, 4_294_967_295, '', 'gallery', '🎨 漢字', '42']) {
     const options: TextGraphOptions = {seed}
     const input: TextGraphInput = seed
-    const shorthand = new TextGraph(goldenSentence, input)
-    const expanded = new TextGraph(goldenSentence, options)
+    const shorthand = new TextGraph(goldenPlan, input)
+    const expanded = new TextGraph(goldenPlan, options)
     expect(shorthand.trace()).toEqual(expanded.trace())
     expect(shorthand.generate()).toBe(expanded.generate())
     expect(shorthand.seed).toBe(seed)
@@ -32,7 +32,7 @@ test('constructor seed shorthands and options objects produce identical traces',
   }
 })
 test('each seeded run restarts the random stream instead of advancing the instance', () => {
-  const textGraph = new TextGraph(goldenSentence, 'gallery')
+  const textGraph = new TextGraph(goldenPlan, 'gallery')
   const expected = textGraph.trace()
   for (let index = 0; index < 10; index++) {
     expect(textGraph.generate()).toBe(expected.text)
@@ -40,7 +40,7 @@ test('each seeded run restarts the random stream instead of advancing the instan
   }
 })
 test('generate and trace share one generation algorithm for every seed form', () => {
-  const textGraph = new TextGraph(goldenSentence, 'default')
+  const textGraph = new TextGraph(goldenPlan, 'default')
   for (const seed of [0, 42, '', 'override', '🎨', 4_294_967_295]) {
     const result = textGraph.trace(seed)
     expect(textGraph.generate(seed)).toBe(result.text)
@@ -49,10 +49,10 @@ test('generate and trace share one generation algorithm for every seed form', ()
   }
 })
 test('per-call overrides never change the instance default', () => {
-  const textGraph = new TextGraph(goldenSentence, {seed: 'default'})
+  const textGraph = new TextGraph(goldenPlan, {seed: 'default'})
   const original = textGraph.trace()
   for (const seed of [0, '', 12, 'override']) {
-    const independentlySeeded = new TextGraph(goldenSentence, seed)
+    const independentlySeeded = new TextGraph(goldenPlan, seed)
     expect(textGraph.generate(seed)).toBe(independentlySeeded.generate())
     expect(textGraph.trace(seed)).toEqual(independentlySeeded.trace())
     expect(textGraph.seed).toBe('default')
@@ -61,7 +61,7 @@ test('per-call overrides never change the instance default', () => {
 })
 test('undefined method arguments use the default, including zero and empty-string defaults', () => {
   for (const seed of [0, '']) {
-    const textGraph = new TextGraph(goldenSentence, seed)
+    const textGraph = new TextGraph(goldenPlan, seed)
     expect(textGraph.generate(undefined)).toBe(textGraph.generate())
     expect(textGraph.trace(undefined)).toEqual(textGraph.trace())
     expect(textGraph.trace(undefined).seed).toBe(seed)
@@ -70,7 +70,7 @@ test('undefined method arguments use the default, including zero and empty-strin
 test('unseeded runs draw a fresh seed once per call and can be replayed', () => {
   const random = spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.5).mockReturnValueOnce(0.25)
   try {
-    const textGraph = new TextGraph(goldenSentence)
+    const textGraph = new TextGraph(goldenPlan)
     expect(random).not.toHaveBeenCalled()
     const first = textGraph.trace()
     const second = textGraph.trace()
@@ -80,7 +80,7 @@ test('unseeded runs draw a fresh seed once per call and can be replayed', () => 
     expect(textGraph.trace(first.seed)).toEqual(first)
     expect(textGraph.generate(second.seed)).toBe(second.text)
     expect(random).toHaveBeenCalledTimes(2)
-    const expected = new TextGraph(goldenSentence, 1_073_741_824)
+    const expected = new TextGraph(goldenPlan, 1_073_741_824)
     expect(textGraph.generate()).toBe(expected.generate())
     expect(random).toHaveBeenCalledTimes(3)
     expect(textGraph.seed).toBeUndefined()
@@ -94,12 +94,12 @@ test('seeded construction and seeded runs never call Math.random', () => {
   })
   try {
     for (const seed of [0, 42, '', 'gallery']) {
-      const textGraph = new TextGraph(goldenSentence, seed)
+      const textGraph = new TextGraph(goldenPlan, seed)
       const result = textGraph.trace()
       expect(textGraph.generate()).toBe(result.text)
       expect(textGraph.generate('override')).toBe(textGraph.trace('override').text)
     }
-    const unseeded = new TextGraph(goldenSentence)
+    const unseeded = new TextGraph(goldenPlan)
     expect(unseeded.generate(0)).toBe(unseeded.trace(0).text)
     expect(random).not.toHaveBeenCalled()
   } finally {
@@ -108,18 +108,18 @@ test('seeded construction and seeded runs never call Math.random', () => {
 })
 test('constructor options are read once and are never mutated', () => {
   const options = {seed: 'original'}
-  const textGraph = new TextGraph(goldenSentence, options)
+  const textGraph = new TextGraph(goldenPlan, options)
   const original = textGraph.trace()
   options.seed = 'edited'
   expect(textGraph.seed).toBe('original')
   expect(textGraph.trace()).toEqual(original)
   textGraph.generate('temporary')
   expect(options).toEqual({seed: 'edited'})
-  const frozen = new TextGraph(goldenSentence, Object.freeze({seed: 'original'}))
+  const frozen = new TextGraph(goldenPlan, Object.freeze({seed: 'original'}))
   expect(frozen.trace()).toEqual(original)
 })
 test('trace results are fresh objects and mutating one cannot affect subsequent runs', () => {
-  const textGraph = new TextGraph(goldenSentence, 42)
+  const textGraph = new TextGraph(goldenPlan, 42)
   const first = textGraph.trace()
   const expected = structuredClone(first)
   const second = textGraph.trace()
@@ -132,8 +132,8 @@ test('trace results are fresh objects and mutating one cannot affect subsequent 
   expect(textGraph.generate()).toBe(expected.text)
 })
 test('instances do not share random state', () => {
-  const first = new TextGraph(goldenSentence, 'shared')
-  const second = new TextGraph(goldenSentence, {seed: 'shared'})
+  const first = new TextGraph(goldenPlan, 'shared')
+  const second = new TextGraph(goldenPlan, {seed: 'shared'})
   const original = first.trace()
   second.generate('different')
   first.trace(0)
@@ -150,27 +150,27 @@ test('strings are case-sensitive exact seeds rather than coerced numbers', () =>
   const outputs = new Set(seeds.map(seed => textGraph.generate(seed)))
   expect(outputs.size).toBe(seeds.length)
   for (const seed of seeds) {
-    const independent = new TextGraph(textGraph.sentence, seed)
+    const independent = new TextGraph(textGraph.plan, seed)
     expect(independent.trace()).toEqual(textGraph.trace(seed))
   }
 })
 test('invalid numeric seeds fail at construction and on both methods', () => {
-  const textGraph = new TextGraph(sentence, 42)
+  const textGraph = new TextGraph(plan, 42)
   const original = textGraph.trace()
   for (const seed of [-1, 0.5, NaN, Infinity, -Infinity, 4_294_967_296]) {
-    expect(() => new TextGraph(sentence, seed)).toThrow(RangeError)
-    expect(() => new TextGraph(sentence, {seed})).toThrow(RangeError)
+    expect(() => new TextGraph(plan, seed)).toThrow(RangeError)
+    expect(() => new TextGraph(plan, {seed})).toThrow(RangeError)
     expect(() => textGraph.generate(seed)).toThrow(RangeError)
     expect(() => textGraph.trace(seed)).toThrow(RangeError)
     expect(textGraph.trace()).toEqual(original)
   }
 })
 test('invalid constructor configuration and non-seed overrides fail without fallback', () => {
-  const textGraph = new TextGraph(sentence, 42)
+  const textGraph = new TextGraph(plan, 42)
   for (const invalid of [null, false, [], {}, {seed: undefined}, {seed: null}, {seed: {}}, {seed: true}]) {
     expect(() => {
       // @ts-expect-error TS2345 Invalid JavaScript caller input is deliberately tested.
-      new TextGraph(sentence, invalid)
+      new TextGraph(plan, invalid)
     }).toThrow(TypeError)
   }
   for (const invalid of [null, false, [], {seed: 0}]) {
@@ -185,19 +185,19 @@ test('invalid constructor configuration and non-seed overrides fail without fall
   }
   expect(textGraph.seed).toBe(42)
 })
-test('sentence validation runs at construction and detects invalid edits before generation', () => {
-  const mutable: Array<Sentence[number]> = ['valid']
+test('plan validation runs at construction and detects invalid edits before generation', () => {
+  const mutable: Array<Plan[number]> = ['valid']
   const textGraph = new TextGraph(mutable, 0)
   expect(textGraph.generate()).toBe('valid')
   mutable[0] = {
     text: 'invalid',
     chance: 101,
   }
-  expect(() => textGraph.generate()).toThrow(SentenceValidationError)
-  expect(() => textGraph.trace()).toThrow(SentenceValidationError)
-  expect(() => new TextGraph(mutable)).toThrow(SentenceValidationError)
+  expect(() => textGraph.generate()).toThrow(PlanValidationError)
+  expect(() => textGraph.trace()).toThrow(PlanValidationError)
+  expect(() => new TextGraph(mutable)).toThrow(PlanValidationError)
 })
-test('all-null and empty sentences remain traceable with string seeds', () => {
+test('all-null and empty plans remain traceable with string seeds', () => {
   for (const source of [[], [null], [[null]], [{
     items: [null, null],
     count: 2,
@@ -209,7 +209,7 @@ test('all-null and empty sentences remain traceable with string seeds', () => {
   }
 })
 test('string seeds have a stable UTF-16 mapping, including empty strings and surrogates', () => {
-  const textGraph = new TextGraph(goldenSentence)
+  const textGraph = new TextGraph(goldenPlan)
   const cases = [
     ['', 2_166_136_261],
     ['hello', 1_335_831_723],

@@ -45,26 +45,26 @@ For a playground, render each fragment in a span and use its `id`, `name`, `ance
 
 ## Selection diagnostics
 
-Selections are reported in traversal order, with a parent before its visited children. `path` is a readable source path such as `sentence[1].items[2]`. `name` falls back to that path when the sample has no name.
+Selections are reported in traversal order, with a parent before its visited children. `path` is a readable source path such as `plan[1].items[2]`. `name` falls back to that path when the sample has no name.
 
 `count` is the number of positions selected before child chance filtering. `items` contains their final text contributions in sampled order and can contain empty strings for omitted or absorbed output. `text` contains that sample’s final emitted contribution, including surviving affixes. A sample skipped by chance has `skipReason: 'chance'`, a count of zero and no visited child selections.
 
 # Parsing editor input
 
-Ordinary callers pass sentence data directly. The optional parser accepts editable literal source without executing it:
+Ordinary callers pass plan data directly. The optional parser accepts editable literal source without executing it:
 
 ```ts
 import TextGraph from 'text-graph'
 import {parseSource, SourceSyntaxError} from 'text-graph/parser'
 
 try {
-  const sentence = parseSource(`
-    const sentence = [
+  const plan = parseSource(`
+    const plan = [
       'Please ',
       {items: ['paint', 'draw'], suffix: ' something'},
     ]
   `)
-  const textGraph = new TextGraph(sentence, 42)
+  const textGraph = new TextGraph(plan, 42)
   console.log(textGraph.generate())
 } catch (error) {
   if (error instanceof SourceSyntaxError) {
@@ -74,11 +74,11 @@ try {
 }
 ```
 
-Supported input includes nested list samples, JSON, single-quoted strings, unquoted object keys, comments, trailing commas and a `const sentence = […]` declaration. A declaration may include a type annotation, preceding non-generic type aliases, `as const`, `as Sentence` and `satisfies Sentence`. An outer Markdown code fence is accepted.
+Supported input includes nested list samples, JSON, single-quoted strings, unquoted object keys, comments, trailing commas and a `const plan = […]` declaration. A declaration may include a type annotation, preceding non-generic type aliases, `as const`, `as Plan` and `satisfies Plan`. An outer Markdown code fence is accepted.
 
 Type aliases are skipped as balanced syntax, not type-checked. Functions, calls, expressions, interpolation, spreads, imports and additional statements are rejected. The parser does not use `eval` or `Function`.
 
-`SourceSyntaxError.line` and `.column` are one-based positions in the original input, including a code fence when present. `.offset` is a zero-based UTF-16 offset. Valid syntax with an invalid sentence shape throws `SentenceValidationError` instead.
+`SourceSyntaxError.line` and `.column` are one-based positions in the original input, including a code fence when present. `.offset` is a zero-based UTF-16 offset. Valid syntax with an invalid plan shape throws `PlanValidationError` instead.
 
 # Validation
 

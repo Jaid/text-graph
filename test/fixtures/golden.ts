@@ -1,7 +1,7 @@
-import type {Sentence} from '#src/main.ts'
+import type {Plan} from '#src/main.ts'
 
 // Seeded outputs must stay stable across releases so that stored seeds reproduce the same text.
-export const goldenSentence = [
+export const goldenPlan = [
   {
     text: 'Paint',
     suffix: ' ',
@@ -30,7 +30,7 @@ export const goldenSentence = [
     prefix: ' ',
   },
   '.',
-] as const satisfies Sentence
+] as const satisfies Plan
 
 export const goldenCases = [
   {

@@ -8,13 +8,13 @@ import type {
   JoinSegment,
   ListSample,
   OuterJoiner,
+  Plan,
   SampleSelection,
   Seed,
   Segment,
   SegmentConfiguration,
   SegmentId,
   SegmentReference,
-  Sentence,
   SequenceSegment,
   TextSegment,
 } from './types.ts'
@@ -22,7 +22,7 @@ import type {
 import {resolveIndefiniteArticle} from './article.ts'
 import {seededRandom} from './internal.ts'
 import {normalizeSeed} from './seed.ts'
-import {validateSentence} from './validate.ts'
+import {validatePlan} from './validate.ts'
 
 interface Identity extends SegmentReference {
   readonly ancestors: ReadonlyArray<SegmentReference>
@@ -101,8 +101,8 @@ type MutableFragment = Omit<Fragment, 'text'> & {text: string}
 /**
  * Generate exact text and source provenance for one independent seeded run.
  */
-export function generateSentence(sentence: Sentence, seed: Seed): GenerationResult {
-  validateSentence(sentence)
+export function runPlan(plan: Plan, seed: Seed): GenerationResult {
+  validatePlan(plan)
   const random = seededRandom(normalizeSeed(seed))
   const pendingSelections: Array<PendingSelection> = []
   const leaves: Array<LeafNode> = []
@@ -212,7 +212,7 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
     leaves.push(node)
     return node
   }
-  const roots = sentence.map((segment, index) => realize(segment, `sentence[${index}]`, [index], []))
+  const roots = plan.map((segment, index) => realize(segment, `plan[${index}]`, [index], []))
   const anchors = leaves.map((node, index) => (node.kind !== 'conditionalJoiner' && (node.kind === 'article' || node.text.length > 0) ? index : -1)).filter(index => index !== -1)
   const firstAnchor = anchors[0] ?? -1
   const lastAnchor = anchors.at(-1) ?? -1

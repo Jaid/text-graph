@@ -1,4 +1,4 @@
-import type {Segment, Sentence} from './types.ts'
+import type {Plan, Segment} from './types.ts'
 
 import {MAX_DEPTH, MAX_SEGMENTS} from './internal.ts'
 
@@ -9,10 +9,10 @@ interface ValidationState {
 }
 
 /**
- * Validate data and return the original sentence without rewriting it.
+ * Validate data and return the original plan without rewriting it.
  */
-export function validateSentence(value: unknown): Sentence {
-  checkArray(value, 'sentence', 0, {
+export function validatePlan(value: unknown): Plan {
+  checkArray(value, 'plan', 0, {
     visited: 0,
     ancestors: new WeakSet,
   })
@@ -20,7 +20,7 @@ export function validateSentence(value: unknown): Sentence {
 }
 
 function fail(message: string, path: string): never {
-  throw new SentenceValidationError(message, {path})
+  throw new PlanValidationError(message, {path})
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -104,7 +104,7 @@ function checkCount(value: unknown, path: string): {
     max,
   }
 }
-function checkArray(value: unknown, path: string, depth: number, state: ValidationState): asserts value is Sentence {
+function checkArray(value: unknown, path: string, depth: number, state: ValidationState): asserts value is Plan {
   if (!Array.isArray(value)) {
     fail('Expected an array of segments.', path)
   }
@@ -211,13 +211,13 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
   }
 }
 
-export class SentenceValidationError extends TypeError {
+export class PlanValidationError extends TypeError {
   readonly path: string
 
   constructor(message: string, options: {readonly path: string}) {
     // eslint-disable-next-line unicorn/custom-error-definition -- Include the data path in the diagnostic.
     super(`${options.path}: ${message}`)
-    this.name = 'SentenceValidationError'
+    this.name = 'PlanValidationError'
     this.path = options.path
   }
 }
