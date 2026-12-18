@@ -77,6 +77,7 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 
 | Export | Result |
 | --- | --- |
+| `space` | A frozen `{joiner: ' '}` fallback joiner. |
 | `validateSentence(value)` | Return the same input after validation, typed as `Sentence`, without normalizing or copying it. |
 | `SentenceValidationError` | A `TypeError` with a `path`, such as `sentence[2].items[0].chance`. |
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |

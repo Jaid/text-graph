@@ -183,6 +183,16 @@ const sentence = [
 
 This emits either `Hello beautiful world` or `Hello world`. A fallback is active only when real body content exists before and after it, after sampling and chance. Leading, trailing and isolated fallback joiners emit nothing. Joiners and the affixes of join-only samples cannot anchor one another.
 
+The most common fallback is a single space, so the package exports it as `space`:
+
+```ts
+import TextGraph, {space} from 'text-graph'
+
+const textGraph = new TextGraph(['Please', space, [null, 'quickly'], space, 'paint', space, ['an owl', 'a fox']])
+```
+
+This emits `Please paint an owl`, `Please quickly paint a fox` and the other two combinations. `space` is a frozen `{joiner: ' '}`, so sentences can share it freely. It has no name; write `{name: '…', joiner: ' '}` where a trace should label the separator.
+
 Equal adjacent fallbacks coalesce, including when omitted segments lie between them. Different fallback strings remain distinct. A neighboring segment’s facing suffix or prefix can swallow an identical fallback if that affix allows merging.
 
 | Left suffix `merge` | Right prefix `merge` | Output around a matching fallback space |
@@ -380,6 +390,7 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 
 | Export | Result |
 | --- | --- |
+| `space` | A frozen `{joiner: ' '}` fallback joiner. |
 | `validateSentence(value)` | Return the same input after validation, typed as `Sentence`, without normalizing or copying it. |
 | `SentenceValidationError` | A `TypeError` with a `path`, such as `sentence[2].items[0].chance`. |
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |
