@@ -82,7 +82,8 @@ Other seed types throw `TypeError`. Supplying an options object without a valid 
 | --- | --- |
 | `space` | A frozen `{joiner: ' '}` fallback joiner. |
 | `pilcrow` | A frozen `{joiner: '\n\n'}` fallback joiner for paragraph breaks. |
-| `sentence(…segments)` | A `SequenceSegment` that joins segments with `space` and ends with `.`; `sentence.question` and `sentence.exclamation` end with `?` and `!`. |
+| `spaced(…segments)` | A `SequenceSegment` that joins segments with `space`, except next to closing punctuation, whitespace, joiners and empty segments. |
+| `sentence(…segments)` | Like `spaced`, but ending with `.`; `sentence.question` and `sentence.exclamation` end with `?` and `!`. |
 | `validatePlan(value)` | Return the same input after validation, typed as `Plan`, without normalizing or copying it. |
 | `PlanValidationError` | A `TypeError` with a `path`, such as `plan[2].items[0].chance`. |
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal plan data without evaluating code. |

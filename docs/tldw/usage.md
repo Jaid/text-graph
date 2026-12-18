@@ -157,19 +157,22 @@ This emits `Please paint an owl`, `Please quickly paint a fox` and the other two
 
 ## Sentences
 
-`sentence(…segments)` builds a grammatical sentence: a sequence that puts `space` between its segments and ends with a period. `sentence.question(…)` ends with `?` and `sentence.exclamation(…)` with `!`.
+`spaced(…segments)` builds a sequence that puts `space` between its segments. `sentence(…segments)` does the same and ends with a period, which makes it a grammatical sentence. `sentence.question(…)` ends with `?` and `sentence.exclamation(…)` with `!`. Use `spaced` for words that don’t end a sentence and to join several sentences:
 
 ```ts
-import TextGraph, {sentence, space} from 'text-graph'
+import TextGraph, {sentence, spaced} from 'text-graph'
 
 const textGraph = new TextGraph([
-  sentence('Paint', {token: 'a', suffix: ' '}, ['owl', 'apple'], [null, 'at dawn']),
-  space,
-  sentence.question('Is', ['it', 'this'], 'done'),
+  spaced(
+    sentence('Paint', {token: 'a'}, ['owl', 'apple'], [null, 'at dawn']),
+    sentence.question('Is', ['it', 'this'], 'done'),
+  ),
 ])
 ```
 
-This emits texts like `Paint an owl at dawn. Is it done?`. No space is added before a literal string that starts with whitespace or closing punctuation, so `sentence('a huge sun', '. Add', 'a glow')` reads `a huge sun. Add a glow.`, and none after a literal string that ends with whitespace. The end mark is the sequence’s suffix, so it appears only if a segment emits text or an article; a sentence whose segments all come out empty emits nothing. The added joiners take positions in `sequence`, so `sentence('A', 'B')` gives `B` the index `2`. Spread the result to configure it, like `{...sentence('Maybe'), chance: 50}`.
+This emits texts like `Paint an owl at dawn. Is it done?`. No space is added before a literal string that starts with whitespace or closing punctuation, so `sentence('a huge sun', '. Add', 'a glow')` reads `a huge sun. Add a glow.`, and none after a literal string that ends with whitespace. No space is added next to a joiner either, so `spaced('First paragraph.', pilcrow, 'Second paragraph.')` separates the two with only a blank line. A `null` or empty string gets no space of its own, so the spacing around it follows its neighbors. The added joiners take positions in `sequence`, so `spaced('A', 'B')` gives `B` the index `2`.
+
+The end mark of a sentence is the sequence’s suffix, so it appears only if a segment emits text or an article; a sentence whose segments all come out empty emits nothing. Spread the result to configure it, like `{...sentence('Maybe'), chance: 50}`.
 
 Equal adjacent fallbacks coalesce, including when omitted segments lie between them. Different fallback strings remain distinct. A neighboring segment’s facing suffix or prefix can swallow an identical fallback if that affix allows merging.
 

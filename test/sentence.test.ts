@@ -2,7 +2,7 @@ import type {Plan} from '#src/main.ts'
 
 import {expect, test} from 'bun:test'
 
-import {sentence, space, validatePlan} from '#src/main.ts'
+import {pilcrow, sentence, space, spaced, validatePlan} from '#src/main.ts'
 
 import {createTextGraph} from './helpers.ts'
 
@@ -42,4 +42,26 @@ test('sentences compose with joiners, articles and samples', () => {
 })
 test('the sentence builders cannot be replaced', () => {
   expect(Object.isFrozen(sentence)).toBe(true)
+})
+test('spaced separates its segments like a sentence without an end mark', () => {
+  expect(spaced('A', 'B')).toEqual({sequence: ['A', space, 'B']})
+  expect(sentence('A', 'B')).toEqual({
+    ...spaced('A', 'B'),
+    suffix: '.',
+  })
+  expect(collect([spaced('Shape', ['pools', 'cells'], ', ribbons and', 'veins')])).toEqual(new Set(['Shape pools, ribbons and veins', 'Shape cells, ribbons and veins']))
+  expect(collect([spaced(sentence('Paint', 'an owl'), [null, 'Hurry.'], sentence.question('Why'))])).toEqual(new Set(['Paint an owl. Why?', 'Paint an owl. Hurry. Why?']))
+})
+test('no space is added next to joiners or around empty segments', () => {
+  expect(spaced('a', pilcrow, 'b')).toEqual({sequence: ['a', pilcrow, 'b']})
+  expect(spaced('a', null, '', 'b')).toEqual({sequence: ['a', null, '', space, 'b']})
+  expect(collect([spaced('a', 'b', pilcrow, null, [null, 'c'])])).toEqual(new Set(['a b', 'a b\n\nc']))
+  expect(createTextGraph([sentence('a ', null, 'b')], 0).generate()).toBe('a b.')
+  // A custom sample’s inner joiner doesn’t make it a joiner.
+  const sample = {
+    items: ['x', 'y'],
+    count: 2,
+    joiner: ' & ',
+  }
+  expect(spaced('a', sample)).toEqual({sequence: ['a', space, sample]})
 })
