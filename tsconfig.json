@@ -2,10 +2,10 @@
   "extends": "./node_modules/tsconfig-jaid-bun/base.json",
   "compilerOptions": {
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": false,
-    "noEmit": true,
-    "allowJs": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "composite": false,
     "incremental": false
   },
@@ -14,9 +14,5 @@
     "test/**/*.ts",
     "docs/tldw/**/*.ts",
     "eslint.config.ts"
-  ],
-  "exclude": [
-    "dist",
-    "node_modules"
   ]
 }

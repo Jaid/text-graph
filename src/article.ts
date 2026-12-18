@@ -1,5 +1,5 @@
 interface PhoneticPiece {
-  readonly an?: boolean
+  readonly an?: boolean | undefined
   readonly text: string
 }
 const lexicalStart = /[\p{L}\p{N}]/u

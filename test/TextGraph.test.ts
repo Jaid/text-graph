@@ -1,4 +1,4 @@
-import type {Seed, Sentence, TextGraphInput, TextGraphOptions} from '#src/main.ts'
+import type {Sentence, TextGraphInput, TextGraphOptions} from '#src/main.ts'
 
 import {expect, spyOn, test} from 'bun:test'
 

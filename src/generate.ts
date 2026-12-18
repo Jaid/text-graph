@@ -38,7 +38,6 @@ interface ArticleNode extends Identity {
   readonly text: ''
 }
 interface TextNode extends Identity {
-  readonly an?: boolean
   readonly kind: 'text'
   readonly segment: TextSegment
   readonly text: string
@@ -70,7 +69,7 @@ interface PieceBase extends Identity {
   text: string
 }
 interface TextPiece extends PieceBase {
-  readonly an?: boolean
+  readonly an?: boolean | undefined
   readonly kind: 'text'
 }
 interface ArticlePiece extends PieceBase {
@@ -199,7 +198,6 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
         kind: 'text',
         segment,
         text: segment.text,
-        an: segment.an,
       }
       leaves.push(node)
       return node
@@ -240,7 +238,7 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
       case 'text': { return applyConfiguration(node, [{
         ...pieceBase(node, node.text),
         kind: 'text',
-        an: node.an,
+        an: node.segment.an,
       }]) }
       case 'conditionalJoiner': { return node.active ? applyConfiguration(node, [{
         ...pieceBase(node, node.text),
