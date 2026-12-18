@@ -8,7 +8,7 @@
 | `text` | Exact generated text. |
 | `fragments` | Emitted text with original IDs, names, ancestry and boundary contributors. |
 | `selections` | Samples visited, the requested count, selected item output and any chance skip. |
-| `articleResolutions` | Each article's final `a`/`an` value and the following word. |
+| `articleResolutions` | Each article’s final `a`/`an` value and the following word. |
 
 ## Segment IDs and names
 
@@ -33,9 +33,9 @@ const result = textGraph.trace()
 // ]
 ```
 
-A fragment's `part` is `text`, `article`, `prefix`, `suffix` or `joiner`. Affixes and inner separators belong to their owning segment. `ancestors` preserves the surrounding sample and sequence IDs and any names, so an unnamed sampled string can still display its group name in a tooltip.
+A fragment’s `part` is `text`, `article`, `prefix`, `suffix` or `joiner`. Affixes and inner separators belong to their owning segment. `ancestors` preserves the surrounding sample and sequence IDs and any names, so an unnamed sampled string can still display its group name in a tooltip.
 
-When a boundary absorbs another boundary, `contributors` preserves the other sources' IDs, names, parts and ancestry. Rendering fragment text in sequence exactly reconstructs `result.text`:
+When a boundary absorbs another boundary, `contributors` preserves the other sources’ IDs, names, parts and ancestry. Rendering fragment text in sequence exactly reconstructs `result.text`:
 
 ```ts
 result.fragments.map(fragment => fragment.text).join('') === result.text
@@ -47,7 +47,7 @@ For a playground, render each fragment in a span and use its `id`, `name`, `ance
 
 Selections are reported in traversal order, with a parent before its visited children. `path` is a readable source path such as `sentence[1].items[2]`. `name` falls back to that path when the sample has no name.
 
-`count` is the number of positions selected before child chance filtering. `items` contains their final text contributions in sampled order and can contain empty strings for omitted or absorbed output. `text` contains that sample's final emitted contribution, including surviving affixes. A sample skipped by chance has `skipReason: 'chance'`, a count of zero and no visited child selections.
+`count` is the number of positions selected before child chance filtering. `items` contains their final text contributions in sampled order and can contain empty strings for omitted or absorbed output. `text` contains that sample’s final emitted contribution, including surviving affixes. A sample skipped by chance has `skipReason: 'chance'`, a count of zero and no visited child selections.
 
 # Parsing editor input
 
@@ -84,4 +84,4 @@ Type aliases are skipped as balanced syntax, not type-checked. Functions, calls,
 
 Construction and each generation run validate the complete input, including unselected and chance-skipped branches. `null` is allowed as a segment (including inside both sample kinds), but it is not allowed as a configuration value such as `chance` or `count`. Unknown properties, mixed segment shapes, invalid counts or chances, empty list samples, list entries other than strings or `null`, sparse arrays and circular samples or sequences are rejected with a source path. Shared non-circular subtrees are valid.
 
-Validation permits at most 10 000 segment occurrences and 64 nested sample levels. The parser additionally limits input to 1 000 000 characters and 100 000 tokens. These limits apply without rewriting the supplied data.
+Validation permits at most 10 000 segment occurrences and 64 levels of nested samples and sequences. The parser additionally limits input to 1 000 000 characters and 100 000 tokens. These limits apply without rewriting the supplied data.

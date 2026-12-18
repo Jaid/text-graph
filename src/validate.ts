@@ -150,7 +150,7 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     return
   }
   if (!isRecord(value)) {
-    fail('Expected text, a sample, a sequence, an article token, or a joiner.', path)
+    fail('Expected text, a sample, a sequence, an article token or a joiner.', path)
   }
   if (state.ancestors.has(value)) {
     fail('Samples and sequences cannot contain circular references.', path)
@@ -207,7 +207,7 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     checkKeys(value, [...commonKeys, 'joiner'], path)
     checkString(value.joiner, `${path}.joiner`)
   } else {
-    fail('Expected a sample with items, a sequence, an article token, text, or a joiner.', path)
+    fail('Expected a sample with items, a sequence, an article token, text or a joiner.', path)
   }
 }
 

@@ -18,7 +18,7 @@ export interface TextGraphOptions {
 export type TextGraphInput = tinyhand.Wrap<'seed', TextGraphOptions>
 
 /**
- * A segment's original indices in the sentence and nested sample item arrays.
+ * A segment’s original indices in the sentence and nested sample item arrays.
  */
 export type SegmentId = ReadonlyArray<number>
 
@@ -122,7 +122,7 @@ export type FragmentPart = 'article' | 'joiner' | 'prefix' | 'suffix' | 'text'
 
 export interface FragmentSource extends SegmentReference {
   /**
-   * Parent samples and sequences from outermost to innermost, excluding this fragment's owner.
+   * Parent samples and sequences from outermost to innermost, excluding this fragment’s owner.
    */
   readonly ancestors: ReadonlyArray<SegmentReference>
   readonly part: FragmentPart
@@ -143,7 +143,7 @@ export interface SampleSelection extends SegmentReference {
    */
   readonly count: number
   /**
-   * Selected items' emitted contributions, including empty skipped items.
+   * Selected items’ emitted contributions, including empty skipped items.
    */
   readonly items: ReadonlyArray<string>
   /**

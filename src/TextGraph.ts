@@ -23,8 +23,8 @@ export default class TextGraph {
   }
 
   /**
-   * Generate text using a call-specific seed, the instance seed, or a fresh seed.
-   * A call-specific seed does not change the instance's default.
+   * Generate text using a call-specific seed, the instance seed or a fresh seed.
+   * A call-specific seed does not change the instance’s default.
    */
   generate(seed?: Seed): string {
     return this.trace(seed).text

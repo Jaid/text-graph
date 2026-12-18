@@ -288,7 +288,7 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
       coalesced.push(piece)
     }
   }
-  // Only a neighboring segment's facing outer affix can absorb a fallback.
+  // Only a neighboring segment’s facing outer affix can absorb a fallback.
   for (let index = 0; index < coalesced.length; index++) {
     const piece = coalesced[index]!
     if (piece.kind !== 'conditionalJoiner' || piece.suppressed) {
@@ -388,12 +388,11 @@ function isListSample(segment: Segment): segment is ListSample {
 function identity(path: string, id: SegmentId, ancestors: ReadonlyArray<SegmentReference>, name?: string): Identity {
   return {
     path,
-    id,
     ancestors,
-    ...name === undefined ? {} : {name},
+    ...reference(id, name),
   }
 }
-function reference(id: SegmentId, name: string | undefined): SegmentReference {
+function reference(id: SegmentId, name?: string): SegmentReference {
   return {
     id,
     ...name === undefined ? {} : {name},

@@ -29,7 +29,7 @@ new TextGraph(sentence, {seed: 42})
 new TextGraph(sentence, {seed: 'gallery'})
 ```
 
-The second argument is optional. When supplied, it is a `number`, a `string`, or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
+The second argument is optional. When supplied, it is a `number`, a `string` or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
 
 The sentence is validated immediately and before each run. Construction and generation never mutate it. The instance retains the original sentence reference rather than cloning it, so valid caller edits affect subsequent runs; invalid edits are rejected before generation. Readonly and frozen sentences are supported. Constructor options are read once, not retained as mutable configuration.
 

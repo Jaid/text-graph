@@ -15,9 +15,7 @@ type Token = {
 /**
  * Parse and validate literal sentence data without evaluating code.
  *
- * Accepts JSON, JavaScript-style literals and a `const sentence = [...]`
- * declaration, optionally preceded by type aliases. This is a data parser,
- * not a JavaScript or TypeScript evaluator.
+ * Accepts JSON, JavaScript-style literals and a `const sentence = […]` declaration, optionally preceded by type aliases. This is a data parser, not a JavaScript or TypeScript evaluator.
  */
 export function parseSource(input: string): Sentence {
   if (typeof input !== 'string') {
@@ -102,7 +100,7 @@ class LiteralParser {
       this.expect('=')
     }
     if (!this.is('[')) {
-      this.error('Start with an array or const sentence = [...]. Only literal data is supported.')
+      this.error('Start with an array or const sentence = […]. Only literal data is supported.')
     }
     const result = this.value(0)
     if (this.match('as')) {
@@ -251,7 +249,7 @@ class LiteralParser {
       this.take()
       consumed++
     }
-    this.error('Add a const sentence = [...] declaration after the types.')
+    this.error('Add a const sentence = […] declaration after the types.')
   }
 
   private take(): Token {
@@ -326,7 +324,7 @@ class LiteralParser {
 
   private value(depth: number): unknown {
     if (depth > MAX_DEPTH * 3) {
-      this.error(`Nesting cannot exceed ${MAX_DEPTH} sample levels.`)
+      this.error(`Nesting cannot exceed ${MAX_DEPTH} levels.`)
     }
     const token = this.peek()
     if (token.kind === 'string') {
@@ -391,6 +389,6 @@ class LiteralParser {
         }
       }
     }
-    this.error('Expected literal text, a number, a boolean, an array, or an object. Expressions are not executed.')
+    this.error('Expected literal text, a number, a boolean, an array or an object. Expressions are not executed.')
   }
 }

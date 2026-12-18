@@ -1,7 +1,7 @@
 import type {Seed} from './types.ts'
 
 /**
- * Normalize a seed to the generator's unsigned 32-bit state.
+ * Normalize a seed to the generator’s unsigned 32-bit state.
  * String seeds use FNV-1a over UTF-16 code units, without trimming or coercion.
  */
 export function normalizeSeed(seed: Seed): number {
