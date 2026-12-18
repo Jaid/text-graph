@@ -2,7 +2,7 @@ import type {Plan, TextGraphInput, TextGraphOptions} from '#src/main.ts'
 
 import {expect, spyOn, test} from 'bun:test'
 
-import TextGraph, {PlanValidationError} from '#src/main.ts'
+import TextGraph, {PlanValidationError, space} from '#src/main.ts'
 
 import {goldenPlan} from './fixtures/golden.ts'
 
@@ -167,13 +167,13 @@ test('invalid numeric seeds fail at construction and on both methods', () => {
 })
 test('invalid constructor configuration and non-seed overrides fail without fallback', () => {
   const textGraph = new TextGraph(plan, 42)
-  for (const invalid of [null, false, [], {}, {seed: undefined}, {seed: null}, {seed: {}}, {seed: true}]) {
+  for (const invalid of [false, [], {}, {seed: undefined}, {seed: {}}, {seed: true}]) {
     expect(() => {
       // @ts-expect-error TS2345 Invalid JavaScript caller input is deliberately tested.
       new TextGraph(plan, invalid)
     }).toThrow(TypeError)
   }
-  for (const invalid of [null, false, [], {seed: 0}]) {
+  for (const invalid of [false, [], {seed: 0}]) {
     expect(() => {
       // @ts-expect-error TS2345 Method overrides accept seeds, not options objects.
       textGraph.generate(invalid)
@@ -184,6 +184,47 @@ test('invalid constructor configuration and non-seed overrides fail without fall
     }).toThrow(TypeError)
   }
   expect(textGraph.seed).toBe(42)
+})
+test('a null seed takes the first branch of every decision', () => {
+  const firstBranches = [
+    ['red', 'blue'],
+    space,
+    {
+      items: ['a', 'b', 'c'],
+      count: {
+        min: 2,
+        max: 3,
+      },
+    },
+    space,
+    {
+      text: 'rarely',
+      chance: 1,
+    },
+    space,
+    {
+      text: 'never',
+      chance: 0,
+    },
+    space,
+    [null, 'x'],
+  ] as const satisfies Plan
+  const random = spyOn(Math, 'random')
+  try {
+    const textGraph = new TextGraph(firstBranches, null)
+    const result = textGraph.trace()
+    expect(textGraph.seed).toBeNull()
+    expect(result.seed).toBeNull()
+    expect(result.text).toBe('red a and b rarely')
+    // A call-specific null overrides the instance seed, also for an unseeded instance.
+    const seeded = new TextGraph(firstBranches, {seed: 42})
+    const unseeded = new TextGraph(firstBranches)
+    expect(seeded.trace(null)).toEqual(result)
+    expect(unseeded.generate(null)).toBe(result.text)
+    expect(random).not.toHaveBeenCalled()
+  } finally {
+    random.mockRestore()
+  }
 })
 test('plan validation runs at construction and detects invalid edits before generation', () => {
   const mutable: Array<Plan[number]> = ['valid']

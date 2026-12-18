@@ -20,7 +20,7 @@ import type {
 } from './types.ts'
 
 import {resolveIndefiniteArticle} from './article.ts'
-import {seededRandom} from './internal.ts'
+import {firstBranches, seededRandom} from './internal.ts'
 import {normalizeSeed} from './seed.ts'
 import {validatePlan} from './validate.ts'
 
@@ -103,7 +103,8 @@ type MutableFragment = Omit<Fragment, 'text'> & {text: string}
  */
 export function runPlan(plan: Plan, seed: Seed): GenerationResult {
   validatePlan(plan)
-  const random = seededRandom(normalizeSeed(seed))
+  const state = normalizeSeed(seed)
+  const random = state === null ? firstBranches : seededRandom(state)
   const pendingSelections: Array<PendingSelection> = []
   const leaves: Array<LeafNode> = []
   function realize(segment: Segment, path: string, id: SegmentId, ancestors: ReadonlyArray<SegmentReference>): RealizedNode | null {

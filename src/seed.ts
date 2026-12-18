@@ -1,10 +1,13 @@
 import type {Seed} from './types.ts'
 
 /**
- * Normalize a seed to the generator’s unsigned 32-bit state.
+ * Normalize a seed to the generator’s unsigned 32-bit state, or `null` for the first branch of every decision.
  * String seeds use FNV-1a over UTF-16 code units, without trimming or coercion.
  */
-export function normalizeSeed(seed: Seed): number {
+export function normalizeSeed(seed: Seed): number | null {
+  if (seed === null) {
+    return null
+  }
   if (typeof seed === 'number') {
     if (!Number.isInteger(seed) || seed < 0 || seed > 4_294_967_295) {
       throw new RangeError('Numeric seeds must be integers from 0 to 4294967295.')

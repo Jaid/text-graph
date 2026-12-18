@@ -1,9 +1,9 @@
 import type tinyhand from 'tinyhand'
 
 /**
- * An unsigned 32-bit integer or an exact string used for deterministic sampling.
+ * An unsigned 32-bit integer or an exact string used for deterministic sampling, or `null` to take the first branch of every decision.
  */
-export type Seed = number | string
+export type Seed = number | string | null
 
 export interface TextGraphOptions {
   /**

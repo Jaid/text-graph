@@ -2,6 +2,11 @@ export const MAX_DEPTH = 64
 export const MAX_SEGMENTS = 10_000
 
 /**
+ * The stream of a `null` seed, which takes the first branch of every decision: a chance includes its segment, a count takes its minimum and a sample takes its items in order.
+ */
+export const firstBranches = () => 0
+
+/**
  * Mulberry32, with a fixed stream shared by chance and sampling decisions.
  */
 export function seededRandom(seed: number): () => number {

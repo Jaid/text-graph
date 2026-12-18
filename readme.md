@@ -4,7 +4,7 @@
 
 Deterministic text generation from composable segments
 
-Compose text from nested choices, optional segments and exact joining rules. Create a `TextGraph` with a plan, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible.
+Compose text from nested choices, optional segments and exact joining rules. Create a `TextGraph` with a plan, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible, and a `null` seed takes the first branch of every decision.
 
 The package ships JavaScript ES modules and TypeScript declarations for Node.js, Bun and browser bundlers. Constructor shorthand is normalized with `tinyhand`; the optional literal-source parser is available separately through `text-graph/parser`.
 
@@ -356,9 +356,10 @@ new TextGraph(plan, 42)
 new TextGraph(plan, 'gallery')
 new TextGraph(plan, {seed: 42})
 new TextGraph(plan, {seed: 'gallery'})
+new TextGraph(plan, null)
 ```
 
-The second argument is optional. When supplied, it is a `number`, a `string` or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
+The second argument is optional. When supplied, it is a `number`, a `string`, `null` or a `TextGraphOptions` object with a required `seed`. The constructor uses `tinyhand` to normalize the shorthand forms. `TextGraphInput` is `tinyhand.Wrap<'seed', TextGraphOptions>`.
 
 The plan is validated immediately and before each run. Construction and generation never mutate it. The instance retains the original plan reference rather than cloning it, so valid caller edits affect subsequent runs; invalid edits are rejected before generation. Readonly and frozen plans are supported. Constructor options are read once, not retained as mutable configuration.
 
@@ -371,7 +372,7 @@ The plan is validated immediately and before each run. Construction and generati
 | `plan` | Readonly reference to the input plan. |
 | `seed` | Readonly default seed, or `undefined` for an unseeded instance. |
 
-Both methods accept an optional number or string override, **not** an options object. A call-specific seed takes precedence over the instance seed without changing it:
+Both methods accept an optional number, string or `null` override, **not** an options object. A call-specific seed takes precedence over the instance seed without changing it:
 
 ```ts
 const textGraph = new TextGraph(plan, {seed: 'default'})
@@ -400,7 +401,9 @@ const replay = textGraph.generate(result.seed)
 
 Numeric seeds are integers from `0` through `4294967295`, inclusive. Invalid numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization, and a numeric-looking string is not coerced to a number. Strings are reduced to a stable unsigned 32-bit state using FNV-1a over UTF-16 code units; like any 32-bit hash, collisions are possible. Seeded runs do not use ambient randomness.
 
-Other seed types, including `null`, throw `TypeError`. Supplying an options object without a valid `seed` also fails; omit the second argument to create an unseeded instance.
+A `null` seed takes the first branch of every decision instead of a random one: the first item of a list sample, the smallest count of a custom sample with its items in order, and the inclusion of every segment whose chance isn’t `0`. It shows the plan’s first path, like a default reading, and never uses ambient randomness. `trace()` reports it as `seed: null`.
+
+Other seed types throw `TypeError`. Supplying an options object without a valid `seed` also fails; omit the second argument to create an unseeded instance.
 
 #### Additional exports
 
