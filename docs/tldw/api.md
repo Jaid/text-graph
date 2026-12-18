@@ -82,4 +82,4 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |
 | `SourceSyntaxError` from `text-graph/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
 
-The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
+The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `SequenceSegment`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.

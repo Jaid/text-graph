@@ -15,6 +15,7 @@ import type {
   SegmentId,
   SegmentReference,
   Sentence,
+  SequenceSegment,
   TextSegment,
 } from './types.ts'
 
@@ -54,9 +55,14 @@ interface SampleNode extends Identity {
   readonly pending: PendingSelection
   readonly segment: CustomSample
 }
+interface SequenceNode extends Identity {
+  readonly children: ReadonlyArray<RealizedNode | null>
+  readonly kind: 'sequence'
+  readonly segment: SequenceSegment
+}
 
 type LeafNode = ArticleNode | ConditionalJoinerNode | LiteralNode | TextNode
-type RealizedNode = LeafNode | SampleNode
+type RealizedNode = LeafNode | SampleNode | SequenceNode
 
 interface PieceBase extends Identity {
   contributors?: Array<FragmentSource>
@@ -157,10 +163,7 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
         pieces: [],
       }
       pendingSelections.push(pending)
-      const parent: SegmentReference = {
-        id,
-        ...segment.name === undefined ? {} : {name: segment.name},
-      }
+      const parent = reference(id, segment.name)
       const children = indices.slice(0, count).map(index => realize(segment.items[index]!, `${path}.items[${index}]`, [...id, index], [...ancestors, parent]))
       return {
         ...source,
@@ -168,6 +171,16 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
         segment,
         children,
         pending,
+      }
+    }
+    if ('sequence' in segment) {
+      const parent = reference(id, segment.name)
+      const children = segment.sequence.map((child, index) => realize(child, `${path}.sequence[${index}]`, [...id, index], [...ancestors, parent]))
+      return {
+        ...source,
+        kind: 'sequence',
+        segment,
+        children,
       }
     }
     if ('token' in segment) {
@@ -264,6 +277,7 @@ export function generateSentence(sentence: Sentence, seed: Seed): GenerationResu
         pending.pieces = applyConfiguration(node, body)
         return pending.pieces
       }
+      case 'sequence': { return applyConfiguration(node, node.children.flatMap(render)) }
     }
   }
   const renderedPieces = roots.flatMap(render).filter(piece => piece.kind === 'article' || piece.text.length > 0)
@@ -378,6 +392,12 @@ function identity(path: string, id: SegmentId, ancestors: ReadonlyArray<SegmentR
     path,
     id,
     ancestors,
+    ...name === undefined ? {} : {name},
+  }
+}
+function reference(id: SegmentId, name: string | undefined): SegmentReference {
+  return {
+    id,
     ...name === undefined ? {} : {name},
   }
 }

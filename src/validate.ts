@@ -150,12 +150,12 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     return
   }
   if (!isRecord(value)) {
-    fail('Expected text, a sample, an article token, or a joiner.', path)
+    fail('Expected text, a sample, a sequence, an article token, or a joiner.', path)
   }
   if (state.ancestors.has(value)) {
-    fail('Samples cannot contain circular references.', path)
+    fail('Samples and sequences cannot contain circular references.', path)
   }
-  for (const key of ['items', 'token', 'text', 'joiner']) {
+  for (const key of ['items', 'sequence', 'token', 'text', 'joiner']) {
     if (key in value && !Object.hasOwn(value, key)) {
       fail(`“${key}” must be an own property.`, `${path}.${key}`)
     }
@@ -187,6 +187,11 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     state.ancestors.add(value)
     checkArray(value.items, `${path}.items`, depth + 1, state)
     state.ancestors.delete(value)
+  } else if (Object.hasOwn(value, 'sequence')) {
+    checkKeys(value, [...commonKeys, 'sequence'], path)
+    state.ancestors.add(value)
+    checkArray(value.sequence, `${path}.sequence`, depth + 1, state)
+    state.ancestors.delete(value)
   } else if (Object.hasOwn(value, 'token')) {
     checkKeys(value, [...commonKeys, 'token'], path)
     if (value.token !== 'a') {
@@ -202,7 +207,7 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     checkKeys(value, [...commonKeys, 'joiner'], path)
     checkString(value.joiner, `${path}.joiner`)
   } else {
-    fail('Expected a sample with items, an article token, text, or a joiner.', path)
+    fail('Expected a sample with items, a sequence, an article token, text, or a joiner.', path)
   }
 }
 

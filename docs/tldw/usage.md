@@ -1,6 +1,6 @@
 # Sentence data
 
-A `Sentence` is a readonly array of segments. Both custom-sample `items` and list samples accept readonly arrays, so plain arrays and `as const satisfies Sentence` both work.
+A `Sentence` is a readonly array of segments. Custom-sample `items`, sequences and list samples accept readonly arrays, so plain arrays and `as const satisfies Sentence` both work.
 
 | Segment | Meaning |
 | --- | --- |
@@ -9,6 +9,7 @@ A `Sentence` is a readonly array of segments. Both custom-sample `items` and lis
 | `{text: 'apple'}` | Emit text with optional metadata, configuration and an article hint. |
 | `[null, 'A', 'B']` | `ListSample`: choose a string or an empty (`null`) choice. |
 | `{items: ['A', 'B']}` | `CustomSample`: sample nested segments, optionally choosing multiple. |
+| `{sequence: ['A', ['b', 'c']]}` | `SequenceSegment`: emit nested segments in order, included or left out together. |
 | `{token: 'a'}` | Emit `a` or `an` based on the next emitted word. |
 | `{joiner: ' '}` | Emit a fallback separator when body content survives on both sides. |
 
@@ -25,7 +26,7 @@ Every configurable object segment accepts `name`, `prefix`, `suffix` and `chance
 | `OuterJoiner.merge` | `true` |
 | `TextSegment.an` | Infer the article from the emitted word. |
 
-Properties with defaults are optional in the public types. Explicit `undefined` is treated as omission for optional properties. `null` is invalid for configuration properties, but valid as an empty segment. `SegmentConfiguration` applies to all object-style semantic segments, including custom samples, articles, text and fallback joiners. List samples have no configuration.
+Properties with defaults are optional in the public types. Explicit `undefined` is treated as omission for optional properties. `null` is invalid for configuration properties, but valid as an empty segment. `SegmentConfiguration` applies to all object-style semantic segments, including custom samples, sequences, articles, text and fallback joiners. List samples have no configuration.
 
 ## List samples
 
@@ -68,6 +69,23 @@ const sample = {
 The maximum count must not exceed `items.length`. To represent an empty pool, use `{items: [], count: 0}` rather than an empty `ListSample`. A fixed count of zero emits nothing, including no prefix or suffix.
 
 Inner joiners are inserted only between surviving child outputs; a selected `null` adds no joiner or sample affixes. A string supplies every gap. For an object joiner, `first` replaces the first gap and `last` replaces the final gap; `last` takes precedence when there are exactly two outputs. Empty outputs do not leave stray inner separators.
+
+## Sequences
+
+An array inside a sentence is a list sample, so it can’t group segments. A `SequenceSegment` does: it emits its segments in order, like a nested sentence, and is included or left out as a whole.
+
+```ts
+const sentence = [
+  'Please enhance this image',
+  {
+    chance: 50,
+    prefix: '; ',
+    sequence: [['Recover', 'Restore'], ' fine details and ', ['contrast', 'texture']],
+  },
+] as const satisfies Sentence
+```
+
+This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
 
 ## Inclusion chance
 

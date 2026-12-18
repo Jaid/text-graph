@@ -38,7 +38,7 @@ The package ships ESM entry points for Node.js, Bun and browser bundlers. It doe
 
 ### Sentence data
 
-A `Sentence` is a readonly array of segments. Both custom-sample `items` and list samples accept readonly arrays, so plain arrays and `as const satisfies Sentence` both work.
+A `Sentence` is a readonly array of segments. Custom-sample `items`, sequences and list samples accept readonly arrays, so plain arrays and `as const satisfies Sentence` both work.
 
 | Segment | Meaning |
 | --- | --- |
@@ -47,6 +47,7 @@ A `Sentence` is a readonly array of segments. Both custom-sample `items` and lis
 | `{text: 'apple'}` | Emit text with optional metadata, configuration and an article hint. |
 | `[null, 'A', 'B']` | `ListSample`: choose a string or an empty (`null`) choice. |
 | `{items: ['A', 'B']}` | `CustomSample`: sample nested segments, optionally choosing multiple. |
+| `{sequence: ['A', ['b', 'c']]}` | `SequenceSegment`: emit nested segments in order, included or left out together. |
 | `{token: 'a'}` | Emit `a` or `an` based on the next emitted word. |
 | `{joiner: ' '}` | Emit a fallback separator when body content survives on both sides. |
 
@@ -63,7 +64,7 @@ Every configurable object segment accepts `name`, `prefix`, `suffix` and `chance
 | `OuterJoiner.merge` | `true` |
 | `TextSegment.an` | Infer the article from the emitted word. |
 
-Properties with defaults are optional in the public types. Explicit `undefined` is treated as omission for optional properties. `null` is invalid for configuration properties, but valid as an empty segment. `SegmentConfiguration` applies to all object-style semantic segments, including custom samples, articles, text and fallback joiners. List samples have no configuration.
+Properties with defaults are optional in the public types. Explicit `undefined` is treated as omission for optional properties. `null` is invalid for configuration properties, but valid as an empty segment. `SegmentConfiguration` applies to all object-style semantic segments, including custom samples, sequences, articles, text and fallback joiners. List samples have no configuration.
 
 #### List samples
 
@@ -106,6 +107,23 @@ const sample = {
 The maximum count must not exceed `items.length`. To represent an empty pool, use `{items: [], count: 0}` rather than an empty `ListSample`. A fixed count of zero emits nothing, including no prefix or suffix.
 
 Inner joiners are inserted only between surviving child outputs; a selected `null` adds no joiner or sample affixes. A string supplies every gap. For an object joiner, `first` replaces the first gap and `last` replaces the final gap; `last` takes precedence when there are exactly two outputs. Empty outputs do not leave stray inner separators.
+
+#### Sequences
+
+An array inside a sentence is a list sample, so it can’t group segments. A `SequenceSegment` does: it emits its segments in order, like a nested sentence, and is included or left out as a whole.
+
+```ts
+const sentence = [
+  'Please enhance this image',
+  {
+    chance: 50,
+    prefix: '; ',
+    sequence: [['Recover', 'Restore'], ' fine details and ', ['contrast', 'texture']],
+  },
+] as const satisfies Sentence
+```
+
+This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
 
 #### Inclusion chance
 
@@ -228,7 +246,7 @@ const result = textGraph.trace()
 // ]
 ```
 
-A fragment's `part` is `text`, `article`, `prefix`, `suffix` or `joiner`. Affixes and inner separators belong to their owning segment. `ancestors` preserves the surrounding sample IDs and any names, so an unnamed sampled string can still display its group name in a tooltip.
+A fragment's `part` is `text`, `article`, `prefix`, `suffix` or `joiner`. Affixes and inner separators belong to their owning segment. `ancestors` preserves the surrounding sample and sequence IDs and any names, so an unnamed sampled string can still display its group name in a tooltip.
 
 When a boundary absorbs another boundary, `contributors` preserves the other sources' IDs, names, parts and ancestry. Rendering fragment text in sequence exactly reconstructs `result.text`:
 
@@ -277,7 +295,7 @@ Type aliases are skipped as balanced syntax, not type-checked. Functions, calls,
 
 ### Validation
 
-Construction and each generation run validate the complete input, including unselected and chance-skipped branches. `null` is allowed as a segment (including inside both sample kinds), but it is not allowed as a configuration value such as `chance` or `count`. Unknown properties, mixed segment shapes, invalid counts or chances, empty list samples, list entries other than strings or `null`, sparse arrays and circular samples are rejected with a source path. Shared non-circular subtrees are valid.
+Construction and each generation run validate the complete input, including unselected and chance-skipped branches. `null` is allowed as a segment (including inside both sample kinds), but it is not allowed as a configuration value such as `chance` or `count`. Unknown properties, mixed segment shapes, invalid counts or chances, empty list samples, list entries other than strings or `null`, sparse arrays and circular samples or sequences are rejected with a source path. Shared non-circular subtrees are valid.
 
 Validation permits at most 10 000 segment occurrences and 64 nested sample levels. The parser additionally limits input to 1 000 000 characters and 100 000 tokens. These limits apply without rewriting the supplied data.
 
@@ -367,7 +385,7 @@ Other seed types, including `null`, throw `TypeError`. Supplying an options obje
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal sentence data without evaluating code. |
 | `SourceSyntaxError` from `text-graph/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
 
-The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
+The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Sentence`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `SequenceSegment`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
 
 ## development
 

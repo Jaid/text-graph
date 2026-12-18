@@ -101,7 +101,14 @@ export interface JoinSegment extends SegmentConfiguration, SegmentMetadata {
   readonly joiner: string
 }
 
-export type SemanticSegment = IndefiniteArticle | JoinSegment | Sample | TextSegment
+/**
+ * Segments in a fixed order, like a nested sentence, that are included or left out together.
+ */
+export interface SequenceSegment extends SegmentConfiguration, SegmentMetadata {
+  readonly sequence: Sentence
+}
+
+export type SemanticSegment = IndefiniteArticle | JoinSegment | Sample | SequenceSegment | TextSegment
 
 export type Segment = SemanticSegment | string | null
 export type Sentence = ReadonlyArray<Segment>
@@ -115,7 +122,7 @@ export type FragmentPart = 'article' | 'joiner' | 'prefix' | 'suffix' | 'text'
 
 export interface FragmentSource extends SegmentReference {
   /**
-   * Parent samples from outermost to innermost, excluding this fragment's owner.
+   * Parent samples and sequences from outermost to innermost, excluding this fragment's owner.
    */
   readonly ancestors: ReadonlyArray<SegmentReference>
   readonly part: FragmentPart
