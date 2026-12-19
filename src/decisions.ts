@@ -1,7 +1,16 @@
-import type {CountRange, SampleMethod, Seed, SegmentId} from './types.ts'
+import type {SampleMethod, Seed, SegmentId} from './types.ts'
 import type {EasingName} from 'stable-random'
 
 import StableRandom from 'stable-random'
+
+/**
+ * A count range with both ends resolved.
+ */
+export interface CountBounds {
+  readonly easing?: EasingName | undefined
+  readonly max: number
+  readonly min: number
+}
 
 /**
  * How a sample selects its items, as validated.
@@ -21,7 +30,7 @@ export interface Decisions {
   /**
    * How many items a sample with a count range selects.
    */
-  count: (id: SegmentId, range: CountRange) => number
+  count: (id: SegmentId, bounds: CountBounds) => number
   /**
    * Whether a segment with a chance between 0 and 100 is included.
    */

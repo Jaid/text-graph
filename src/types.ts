@@ -62,8 +62,14 @@ export type CountRange = {
    * How likely each count is, by the name of an easing curve: `cubicIn` favors `min`, `cubicOut` favors `max` and `sineInOut` both. Without it, every count is as likely as the others.
    */
   readonly easing?: EasingName | undefined
-  readonly max: number
-  readonly min: number
+  /**
+   * @default as many items as the sample can select: all of them, or for a weighted shuffle or pick, those of positive weight
+   */
+  readonly max?: number | undefined
+  /**
+   * @default 0
+   */
+  readonly min?: number | undefined
 }
 
 export type SampleCount = CountRange | number

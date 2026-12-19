@@ -20,6 +20,8 @@ Every configurable object segment accepts `name`, `prefix`, `suffix` and `chance
 | Property | Default |
 | --- | --- |
 | `CustomSample.count` | `1` |
+| `CountRange.min` | `0` |
+| `CountRange.max` | As many items as the sample can select. |
 | `CustomSample.method` | `'shuffle'` |
 | `CustomSample.weights` | Every item is as likely as the others. |
 | `CustomSample.easing` and `CountRange.easing` | No easing; every item and count is as likely as the others. |
@@ -67,7 +69,7 @@ const sample = {
 }
 ```
 
-`CustomSample.count` is a nonnegative integer or an inclusive `{min, max}` range. A custom sample chooses distinct **positions** in random order. If two positions contain equal strings, both can be chosen. Nested custom and list samples are allowed as items. A list sample always selects one position, including `null` entries.
+`CustomSample.count` is a nonnegative integer or an inclusive `{min, max}` range. Either end can be left out: `{max: 2}` selects up to 2 items, possibly none, and `{min: 2}` at least 2, up to as many as the sample can select. That is all of its items, or for a weighted shuffle or pick, those of positive weight. A custom sample chooses distinct **positions** in random order. If two positions contain equal strings, both can be chosen. Nested custom and list samples are allowed as items. A list sample always selects one position, including `null` entries.
 
 The maximum count must not exceed `items.length`. To represent an empty pool, use `{items: [], count: 0}` rather than an empty `ListSample`. A fixed count of zero emits nothing, including no prefix or suffix.
 
@@ -93,7 +95,7 @@ const moods = {
 | `'pick'` | distinct items, emitted in plan order, like adjectives that have an order of their own |
 | `'slice'` | a run of neighboring items, emitted in plan order, like consecutive steps |
 
-`weights` holds a finite number from `0` on per item, in the order of the items. Each draw favors an item in proportion to its weight among the items still available, and an item of weight `0` is never selected, so at least `count.max` items need a positive weight. A slice selects neighboring items, so it takes no weights.
+`weights` holds a finite number from `0` on per item, in the order of the items. Each draw favors an item in proportion to its weight among the items still available, and an item of weight `0` is never selected, so at least `count.max` items need a positive weight, or `count.min` without a max. A slice selects neighboring items, so it takes no weights.
 
 `easing` favors items by their position with the name of an easing curve from [stable-random](https://github.com/Jaid/stable-random): `sine`, `cubic`, `quart`, `quint`, `expo` or `circ`, from gentle to steep, each as `In`, `Out` or `InOut`, like `'cubicIn'`. A draw lands somewhere along the items still available, laid out in plan order, each as wide as its weight, and the curve reshapes where it lands: `cubicIn` favors the first items, `cubicOut` the last ones and `sineInOut` both ends. For a slice, it favors where the run starts.
 

@@ -102,6 +102,48 @@ test('count easing makes some counts more likely than others', () => {
   const more = countsOf('cubicOut')
   expect(more.filter(count => count === 3).length / more.length).toBeCloseTo(Math.cbrt(1 / 3), 1)
 })
+test('a range without a min starts at 0, and one without a max reaches as far as the items it can select', () => {
+  const selectedCounts = (sample: CustomSample) => new Set(selections(sample, 1000).map(items => items.length))
+  expect(selectedCounts({
+    items: letters,
+    count: {max: 2},
+  })).toEqual(new Set([0, 1, 2]))
+  expect(selectedCounts({
+    items: letters.slice(0, 4),
+    count: {min: 2},
+  })).toEqual(new Set([2, 3, 4]))
+  expect(selectedCounts({
+    items: letters.slice(0, 3),
+    count: {},
+  })).toEqual(new Set([0, 1, 2, 3]))
+  // Items of weight 0 can’t be selected, so they don’t count toward the max of a shuffle or pick.
+  const weighted = selections({
+    items: letters.slice(0, 4),
+    weights: [1, 0, 1, 1],
+    method: 'pick',
+    count: {min: 1},
+  }, 1000)
+  expect(new Set(weighted.map(items => items.length))).toEqual(new Set([1, 2, 3]))
+  expect(weighted.flat()).not.toContain('b')
+  expect(selectedCounts({
+    items: letters.slice(0, 4),
+    method: 'slice',
+    count: {min: 3},
+  })).toEqual(new Set([3, 4]))
+  // An easing works on the resolved range.
+  const eased = selections({
+    items: letters.slice(0, 3),
+    count: {
+      min: 1,
+      easing: 'cubicIn',
+    },
+  })
+  expect(shareOf(eased, items => items.length === 1)).toBeCloseTo(Math.cbrt(1 / 3), 1)
+  expect(createTextGraph([{
+    items: letters,
+    count: {max: 3},
+  }], null).generate()).toBe('')
+})
 test('a larger count keeps the items of a smaller one for shuffle and pick, also weighted and eased', () => {
   for (const method of ['shuffle', 'pick'] satisfies Array<SampleMethod>) {
     const sample = (count: number): CustomSample => ({
@@ -174,6 +216,17 @@ test('validation names the invalid option of a sample', () => {
     max: 2,
     easing: 'linear',
   }}, 'plan[0].count.easing', /easing curve/)
+  fails({count: {min: 4}}, 'plan[0].count', /cannot exceed the 3 available items/)
+  fails({count: {min: -1}}, 'plan[0].count.min', /nonnegative integer/)
+  fails({count: {max: 1.5}}, 'plan[0].count.max', /nonnegative integer/)
+  fails({count: {
+    min: 2,
+    max: 1,
+  }}, 'plan[0].count', /min cannot be greater than max/)
+  fails({
+    weights: [1, 0, 1],
+    count: {min: 3},
+  }, 'plan[0].weights', /select 3 items, but only 2 have a positive weight/)
   fails({weights: [1, 1]}, 'plan[0].weights', /Expected 3 weights/)
   fails({weights: [1, -1, 1]}, 'plan[0].weights[1]', /finite number from 0 on/)
   fails({weights: [1, Infinity, 1]}, 'plan[0].weights[1]', /finite number/)

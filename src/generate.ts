@@ -142,15 +142,23 @@ export function runPlan(plan: Plan, seed: Seed): GenerationResult {
       return null
     }
     if ('items' in segment) {
+      const method = segment.method ?? 'shuffle'
       let count = segment.count ?? 1
       if (typeof count !== 'number') {
+        const min = count.min ?? 0
+        // Shuffles and picks never select items of weight 0, so a max that is left out doesn’t count them.
+        const max = count.max ?? (method !== 'slice' && segment.weights ? segment.weights.filter(weight => weight > 0).length : segment.items.length)
         // A range of a single count needs no roll.
-        count = count.min === count.max ? count.min : decisions.count(id, count)
+        count = min === max ? min : decisions.count(id, {
+          min,
+          max,
+          easing: count.easing,
+        })
       }
       const selected = decisions.select(id, {
         available: segment.items.length,
         count,
-        method: segment.method ?? 'shuffle',
+        method,
         weights: segment.weights,
         easing: segment.easing,
       })

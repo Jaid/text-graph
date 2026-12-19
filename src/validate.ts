@@ -94,8 +94,11 @@ function checkWeights(value: unknown, length: number, needed: number, path: stri
     fail(`The count can select ${needed} item${needed === 1 ? '' : 's'}, but only ${positive} ${positive === 1 ? 'has' : 'have'} a positive weight.`, path)
   }
 }
+/**
+ * Validate a count and return its range, leaving out a `max` that defaults to the items the sample can select.
+ */
 function checkCount(value: unknown, path: string): {
-  max: number
+  max?: number
   min: number
 } {
   if (value === undefined) {
@@ -117,23 +120,26 @@ function checkCount(value: unknown, path: string): {
     fail('Count cannot be null.', path)
   }
   if (!isRecord(value)) {
-    fail('Expected an integer or a { min, max } range.', path)
+    fail('Expected an integer or a { min?, max? } range.', path)
   }
   checkKeys(value, ['min', 'max', 'easing'], path)
   if (value.easing !== undefined) {
     checkEasing(value.easing, `${path}.easing`)
   }
-  const {min, max} = value
-  if (typeof min !== 'number' || typeof max !== 'number'
-      || !Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < 0) {
-    fail('Both min and max must be nonnegative integers.', path)
+  for (const key of ['min', 'max']) {
+    const end = value[key]
+    if (end !== undefined && (typeof end !== 'number' || !Number.isSafeInteger(end) || end < 0)) {
+      fail('Expected a nonnegative integer.', `${path}.${key}`)
+    }
   }
-  if (min > max) {
+  const min = (value.min ?? 0) as number
+  const max = value.max as number | undefined
+  if (max !== undefined && min > max) {
     fail('min cannot be greater than max.', path)
   }
   return {
     min,
-    max,
+    ...max === undefined ? {} : {max},
   }
 }
 function checkArray(value: unknown, path: string, depth: number, state: ValidationState): asserts value is Plan {
@@ -209,8 +215,10 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     if (!Array.isArray(value.items)) {
       fail('Expected an array of segments.', `${path}.items`)
     }
-    const {max} = checkCount(value.count, `${path}.count`)
-    if (max > value.items.length) {
+    const range = checkCount(value.count, `${path}.count`)
+    // Without a max, the count reaches as far as the items the sample can select, which has to include the min.
+    const needed = range.max ?? range.min
+    if (needed > value.items.length) {
       fail(`Count cannot exceed the ${value.items.length} available item${value.items.length === 1 ? '' : 's'}; sampling uses each item at most once.`, `${path}.count`)
     }
     if (value.method !== undefined && !sampleMethods.some(method => method === value.method)) {
@@ -223,7 +231,7 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
       if (value.method === 'slice') {
         fail('A slice selects neighboring items, so it takes no weights.', `${path}.weights`)
       }
-      checkWeights(value.weights, value.items.length, max, `${path}.weights`)
+      checkWeights(value.weights, value.items.length, needed, `${path}.weights`)
     }
     if (value.joiner !== undefined) {
       checkInnerJoiner(value.joiner, `${path}.joiner`)
