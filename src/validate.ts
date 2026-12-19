@@ -1,8 +1,11 @@
 import type {Plan, Segment} from './types.ts'
 
+import {easingNames} from 'stable-random'
+
 import {MAX_DEPTH, MAX_SEGMENTS} from './internal.ts'
 
 const commonKeys = ['name', 'prefix', 'suffix', 'chance']
+const sampleMethods = ['shuffle', 'pick', 'slice']
 interface ValidationState {
   readonly ancestors: WeakSet<object>
   visited: number
@@ -65,6 +68,32 @@ function checkInnerJoiner(value: unknown, path: string): void {
     }
   }
 }
+function checkEasing(value: unknown, path: string): void {
+  if (!easingNames.some(name => name === value)) {
+    fail(`Expected the name of an easing curve: ${easingNames.join(', ')}.`, path)
+  }
+}
+function checkWeights(value: unknown, length: number, needed: number, path: string): void {
+  if (!Array.isArray(value)) {
+    fail('Expected an array with a weight per item.', path)
+  }
+  if (value.length !== length) {
+    fail(`Expected ${length} weight${length === 1 ? '' : 's'}, one per item, but got ${value.length}.`, path)
+  }
+  let positive = 0
+  // Holes come up as undefined.
+  for (const [index, weight] of (value as Array<unknown>).entries()) {
+    if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0) {
+      fail('A weight must be a finite number from 0 on.', `${path}[${index}]`)
+    }
+    if (weight > 0) {
+      positive++
+    }
+  }
+  if (positive < needed) {
+    fail(`The count can select ${needed} item${needed === 1 ? '' : 's'}, but only ${positive} ${positive === 1 ? 'has' : 'have'} a positive weight.`, path)
+  }
+}
 function checkCount(value: unknown, path: string): {
   max: number
   min: number
@@ -90,7 +119,10 @@ function checkCount(value: unknown, path: string): {
   if (!isRecord(value)) {
     fail('Expected an integer or a { min, max } range.', path)
   }
-  checkKeys(value, ['min', 'max'], path)
+  checkKeys(value, ['min', 'max', 'easing'], path)
+  if (value.easing !== undefined) {
+    checkEasing(value.easing, `${path}.easing`)
+  }
   const {min, max} = value
   if (typeof min !== 'number' || typeof max !== 'number'
       || !Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < 0) {
@@ -173,13 +205,25 @@ function checkSegment(value: unknown, path: string, depth: number, state: Valida
     fail('Chance must be a finite percentage from 0 to 100.', `${path}.chance`)
   }
   if (Object.hasOwn(value, 'items')) {
-    checkKeys(value, [...commonKeys, 'joiner', 'items', 'count'], path)
+    checkKeys(value, [...commonKeys, 'joiner', 'items', 'count', 'method', 'weights', 'easing'], path)
     if (!Array.isArray(value.items)) {
       fail('Expected an array of segments.', `${path}.items`)
     }
     const {max} = checkCount(value.count, `${path}.count`)
     if (max > value.items.length) {
       fail(`Count cannot exceed the ${value.items.length} available item${value.items.length === 1 ? '' : 's'}; sampling uses each item at most once.`, `${path}.count`)
+    }
+    if (value.method !== undefined && !sampleMethods.some(method => method === value.method)) {
+      fail('Expected “shuffle”, “pick” or “slice”.', `${path}.method`)
+    }
+    if (value.easing !== undefined) {
+      checkEasing(value.easing, `${path}.easing`)
+    }
+    if (value.weights !== undefined) {
+      if (value.method === 'slice') {
+        fail('A slice selects neighboring items, so it takes no weights.', `${path}.weights`)
+      }
+      checkWeights(value.weights, value.items.length, max, `${path}.weights`)
     }
     if (value.joiner !== undefined) {
       checkInnerJoiner(value.joiner, `${path}.joiner`)

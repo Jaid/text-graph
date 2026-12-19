@@ -20,6 +20,9 @@ Every configurable object segment accepts `name`, `prefix`, `suffix` and `chance
 | Property | Default |
 | --- | --- |
 | `CustomSample.count` | `1` |
+| `CustomSample.method` | `'shuffle'` |
+| `CustomSample.weights` | Every item is as likely as the others. |
+| `CustomSample.easing` and `CountRange.easing` | No easing; every item and count is as likely as the others. |
 | `CustomSample.joiner` | `{between: ', ', last: ' and '}` |
 | `SegmentConfiguration.chance` | `100` |
 | `prefix` and `suffix` | No affix. |
@@ -70,6 +73,34 @@ The maximum count must not exceed `items.length`. To represent an empty pool, us
 
 Inner joiners are inserted only between surviving child outputs; a selected `null` adds no joiner or sample affixes. A string supplies every gap. For an object joiner, `first` replaces the first gap and `last` replaces the final gap; `last` takes precedence when there are exactly two outputs. Empty outputs do not leave stray inner separators.
 
+## Selecting items
+
+A custom sample decides how it selects its items with `method`, `weights` and `easing`, and how many with an eased `count`:
+
+```ts
+const moods = {
+  items: ['calm', 'eerie', 'joyful', 'unusual'],
+  weights: [4, 1, 2, 1],
+  method: 'pick',
+  count: {min: 1, max: 3, easing: 'cubicIn'},
+  joiner: ' and ',
+}
+```
+
+| `method` | Selects |
+| --- | --- |
+| `'shuffle'` | distinct items, emitted in the order they were drawn |
+| `'pick'` | distinct items, emitted in plan order, like adjectives that have an order of their own |
+| `'slice'` | a run of neighboring items, emitted in plan order, like consecutive steps |
+
+`weights` holds a finite number from `0` on per item, in the order of the items. Each draw favors an item in proportion to its weight among the items still available, and an item of weight `0` is never selected, so at least `count.max` items need a positive weight. A slice selects neighboring items, so it takes no weights.
+
+`easing` favors items by their position with the name of an easing curve from [stable-random](https://github.com/Jaid/stable-random): `sine`, `cubic`, `quart`, `quint`, `expo` or `circ`, from gentle to steep, each as `In`, `Out` or `InOut`, like `'cubicIn'`. A draw lands somewhere along the items still available, laid out in plan order, each as wide as its weight, and the curve reshapes where it lands: `cubicIn` favors the first items, `cubicOut` the last ones and `sineInOut` both ends. For a slice, it favors where the run starts.
+
+An easing in a count range makes some counts more likely than others. `{min: 1, max: 3, easing: 'cubicIn'}` selects 1 item about 69% of the time, 2 items 18% and 3 items 13%; `cubicOut` turns that around.
+
+Shuffles and picks draw their items one after another, so for the same seed, a larger count adds items without replacing any. A slice can start elsewhere for every count.
+
 ## Sequences
 
 An array inside a plan is a list sample, so it can’t group segments. A `SequenceSegment` does: it emits its segments in order, like a nested plan, and is included or left out as a whole.
@@ -103,11 +134,11 @@ A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello',
 
 ## Decisions
 
-A seeded run rolls its decisions with [stable-random](https://github.com/Jaid/stable-random): whether a segment with a chance is included, how many items a sample with a count range selects and which items. Each decision is rolled from the seed, the [ID](#segment-ids-and-names) of the segment that makes it and what it decides, never from other decisions. For the same seed, editing a segment leaves the decisions of every other segment as they were, its descendants included, as long as their IDs stay the same. Segment names are metadata and do not influence decisions.
+A seeded run rolls its decisions with [stable-random](https://github.com/Jaid/stable-random): whether a segment with a chance is included, how many items a sample with a count range selects and which items, as its method, weights and easings say. Each decision is rolled from the seed, the [ID](#segment-ids-and-names) of the segment that makes it and what it decides, never from other decisions. For the same seed, editing a segment leaves the decisions of every other segment as they were, its descendants included, as long as their IDs stay the same. Segment names are metadata and do not influence decisions.
 
 IDs are positions, though. Inserting or removing a segment changes the IDs of the segments after it, and wrapping segments in a sequence changes theirs, so these decide anew.
 
-A sample shuffles its items once per seed and selects as many from the front as its count says, so a larger count adds items without replacing any.
+A shuffle or pick draws its items one after another, so a larger count adds items without replacing any, while a slice can start elsewhere for every count.
 
 # Joining without normalization
 

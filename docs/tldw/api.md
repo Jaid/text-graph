@@ -72,7 +72,7 @@ const replay = textGraph.generate(result.seed)
 
 A seed is a finite number or a string. A number counts as its decimal text, so `42` and `'42'` are the same seed, like a seed read from a URL. `NaN` and infinite numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization. Each decision hashes the seed together with the ID of its segment to 128 bits. Seeded runs do not use ambient randomness.
 
-A `null` seed takes the first branch of every decision instead of a random one: the first item of a list sample, the smallest count of a custom sample with its items in order, and the inclusion of every segment whose chance isn’t `0`. It shows the plan’s first path, like a default reading, and never uses ambient randomness. `trace()` reports it as `seed: null`.
+A `null` seed takes the first branch of every decision instead of a random one: the first item of a list sample, the smallest count of a custom sample with its first items, leaving out those of weight `0`, and the inclusion of every segment whose chance isn’t `0`. It ignores easings. It shows the plan’s first path, like a default reading, and never uses ambient randomness. `trace()` reports it as `seed: null`.
 
 Other seed types throw `TypeError`. Supplying an options object without a valid `seed` also fails; omit the second argument to create an unseeded instance.
 
@@ -89,4 +89,4 @@ Other seed types throw `TypeError`. Supplying an options object without a valid 
 | `parseSource(source)` from `text-graph/parser` | Parse and validate literal plan data without evaluating code. |
 | `SourceSyntaxError` from `text-graph/parser` | A `SyntaxError` with `offset`, `line` and `column`. |
 
-The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Plan`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `SequenceSegment`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.
+The root exports the public types, including `Seed`, `TextGraphOptions`, `TextGraphInput`, `Plan`, `Segment`, `SemanticSegment`, `Sample`, `CustomSample`, `ListSample`, `SampleCount`, `CountRange`, `SampleMethod`, `EasingName`, `SequenceSegment`, `TextSegment`, `IndefiniteArticle`, `JoinSegment`, `SegmentMetadata`, `SegmentConfiguration`, `InnerJoiner`, `OuterJoiner` and `GenerationResult`.

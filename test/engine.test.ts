@@ -738,6 +738,17 @@ test('each decision is keyed by its segment, so editing one segment leaves the d
       },
       chance: 50,
     }, next],
+    [{
+      items: ['x', 'y', 'z', {items: ['v', 'w']}],
+      count: {
+        min: 0,
+        max: 3,
+        easing: 'quintOut',
+      },
+      method: 'pick',
+      weights: [1, 0, 2, 1],
+      easing: 'cubicIn',
+    }, next],
   ]
   const outcomes = new Set<string>
   for (let seed = 0; seed < 50; seed++) {

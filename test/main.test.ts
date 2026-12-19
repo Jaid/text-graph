@@ -4,7 +4,7 @@ import {expect, test} from 'bun:test'
 
 import {pilcrow, PlanValidationError, space, validatePlan} from '#src/main.ts'
 
-import {goldenCases, goldenPlan} from './fixtures/golden.ts'
+import {goldenCases, goldenPlan, goldenSelectionCases, goldenSelectionPlan} from './fixtures/golden.ts'
 import {createTextGraph, must} from './helpers.ts'
 
 const freezeDeep = <Value>(value: Value): Value => {
@@ -312,5 +312,8 @@ test('seeds keep reproducing the golden fixture', () => {
     const style = result.selections.find(selection => selection.name === 'style')
     expect(style?.items).toEqual(fixture.style)
     expect(style?.skipReason === 'chance').toBe(fixture.skipped)
+  }
+  for (const [seed, text] of goldenSelectionCases) {
+    expect(createTextGraph(goldenSelectionPlan, seed).generate()).toBe(text)
   }
 })

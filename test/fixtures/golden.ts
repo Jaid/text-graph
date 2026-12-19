@@ -94,3 +94,44 @@ export const goldenCases = [
     skipped: false,
   },
 ] as const
+
+// The options of custom samples, pinned like the plan above.
+export const goldenSelectionPlan = [
+  {
+    name: 'moods',
+    items: ['calm', 'eerie', 'joyful', 'unusual'],
+    weights: [4, 1, 2, 0],
+    count: {
+      min: 1,
+      max: 3,
+      easing: 'cubicIn',
+    },
+    method: 'pick',
+    joiner: ' and ',
+    suffix: ' ',
+  },
+  {
+    name: 'subject',
+    items: ['owl', 'orchard', 'lighthouse', 'harbor'],
+    easing: 'quartOut',
+  },
+  {
+    name: 'steps',
+    items: ['sketch', 'ink', 'color', 'frame', 'varnish'],
+    count: 2,
+    method: 'slice',
+    easing: 'sineIn',
+    joiner: ' then ',
+    prefix: ': ',
+  },
+] as const satisfies Plan
+
+export const goldenSelectionCases = [
+  [0, 'eerie harbor: color then frame'],
+  [1, 'calm and joyful lighthouse: ink then color'],
+  [2, 'calm and eerie and joyful harbor: ink then color'],
+  [3, 'calm and eerie and joyful lighthouse: sketch then ink'],
+  [42, 'joyful orchard: sketch then ink'],
+  ['gallery', 'calm owl: frame then varnish'],
+  [null, 'calm owl: sketch then ink'],
+] as const

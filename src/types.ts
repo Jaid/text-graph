@@ -1,4 +1,7 @@
+import type {EasingName} from 'stable-random'
 import type tinyhand from 'tinyhand'
+
+export type {EasingName} from 'stable-random'
 
 /**
  * A finite number or an exact string that makes the decisions of a run reproducible, or `null` to take the first branch of every decision. A number counts as its decimal text, so `42` and `'42'` are the same seed.
@@ -51,25 +54,55 @@ export type InnerJoiner = {
   readonly last?: string | undefined
 } | string
 
-export type SampleCount = {
+/**
+ * A count range, both ends included.
+ */
+export type CountRange = {
+  /**
+   * How likely each count is, by the name of an easing curve: `cubicIn` favors `min`, `cubicOut` favors `max` and `sineInOut` both. Without it, every count is as likely as the others.
+   */
+  readonly easing?: EasingName | undefined
   readonly max: number
   readonly min: number
-} | number
+}
+
+export type SampleCount = CountRange | number
+
+/**
+ * How a custom sample selects its items:
+ * - `shuffle` selects distinct items and emits them in the order it drew them.
+ * - `pick` selects distinct items and emits them in plan order.
+ * - `slice` selects a run of neighboring items and emits them in plan order.
+ */
+export type SampleMethod = 'pick' | 'shuffle' | 'slice'
 
 /**
  * A configurable sample of nested segments.
  */
 export interface CustomSample extends SegmentConfiguration, SegmentMetadata {
   /**
-   * Samples distinct item positions in random order.
+   * How many items the sample selects, a number or a range.
    * @default 1
    */
   readonly count?: SampleCount | undefined
+  /**
+   * Favors items by their position, by the name of an easing curve: `cubicIn` favors the first items and `cubicOut` the last ones. For the slice method, it favors where the run starts.
+   */
+  readonly easing?: EasingName | undefined
   readonly items: ReadonlyArray<Segment>
   /**
    * @default {between: ', ', last: ' and '}
    */
   readonly joiner?: InnerJoiner | undefined
+  /**
+   * How the sample selects its items.
+   * @default 'shuffle'
+   */
+  readonly method?: SampleMethod | undefined
+  /**
+   * How likely each item is compared with the others: a finite number from 0 on per item, in the order of the items. An item of weight 0 is never selected. The slice method takes none.
+   */
+  readonly weights?: ReadonlyArray<number> | undefined
 }
 
 /**

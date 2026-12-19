@@ -142,13 +142,18 @@ export function runPlan(plan: Plan, seed: Seed): GenerationResult {
       return null
     }
     if ('items' in segment) {
-      const requestedCount = segment.count ?? 1
-      const range = typeof requestedCount === 'number' ? {
-        min: requestedCount,
-        max: requestedCount,
-      } : requestedCount
-      const count = range.min === range.max ? range.min : decisions.count(id, range.min, range.max)
-      const selected = decisions.select(id, segment.items.length, count)
+      let count = segment.count ?? 1
+      if (typeof count !== 'number') {
+        // A range of a single count needs no roll.
+        count = count.min === count.max ? count.min : decisions.count(id, count)
+      }
+      const selected = decisions.select(id, {
+        available: segment.items.length,
+        count,
+        method: segment.method ?? 'shuffle',
+        weights: segment.weights,
+        easing: segment.easing,
+      })
       const pending: PendingSelection = {
         ...source,
         name: segment.name ?? path,
