@@ -31,7 +31,7 @@ test('constructor seed shorthands and options objects produce identical traces',
     expect(shorthand.trace().seed).toBe(seed)
   }
 })
-test('each seeded run restarts the random stream instead of advancing the instance', () => {
+test('each seeded run starts over instead of advancing the instance', () => {
   const textGraph = new TextGraph(goldenPlan, 'gallery')
   const expected = textGraph.trace()
   for (let index = 0; index < 10; index++) {
@@ -140,13 +140,13 @@ test('instances do not share random state', () => {
   expect(first.trace()).toEqual(original)
   expect(second.trace()).toEqual(original)
 })
-test('strings are case-sensitive exact seeds rather than coerced numbers', () => {
+test('string seeds are exact and case-sensitive', () => {
   const choices = Array.from({length: 32}, (_, index) => String(index))
   const textGraph = new TextGraph([{
     items: choices,
     count: 8,
   }])
-  const seeds = [42, '42', '', ' ', 'gallery', 'Gallery', 'é', 'e\u{301}', '🎨'] as const
+  const seeds = ['42', '', ' ', 'gallery', 'Gallery', 'é', 'e\u{301}', '🎨', '\u{D800}'] as const
   const outputs = new Set(seeds.map(seed => textGraph.generate(seed)))
   expect(outputs.size).toBe(seeds.length)
   for (const seed of seeds) {
@@ -154,10 +154,19 @@ test('strings are case-sensitive exact seeds rather than coerced numbers', () =>
     expect(independent.trace()).toEqual(textGraph.trace(seed))
   }
 })
-test('invalid numeric seeds fail at construction and on both methods', () => {
+test('a number counts as its decimal text', () => {
+  const textGraph = new TextGraph(goldenPlan)
+  for (const [seed, text] of [[42, '42'], [0, '0'], [-1, '-1'], [0.5, '0.5'], [4_294_967_296, '4294967296'], [1e21, '1e+21']] as const) {
+    expect(textGraph.trace(seed)).toEqual({
+      ...textGraph.trace(text),
+      seed,
+    })
+  }
+})
+test('nonfinite numeric seeds fail at construction and on both methods', () => {
   const textGraph = new TextGraph(plan, 42)
   const original = textGraph.trace()
-  for (const seed of [-1, 0.5, NaN, Infinity, -Infinity, 4_294_967_296]) {
+  for (const seed of [NaN, Infinity, -Infinity]) {
     expect(() => new TextGraph(plan, seed)).toThrow(RangeError)
     expect(() => new TextGraph(plan, {seed})).toThrow(RangeError)
     expect(() => textGraph.generate(seed)).toThrow(RangeError)
@@ -247,23 +256,5 @@ test('all-null and empty plans remain traceable with string seeds', () => {
     expect(textGraph.generate()).toBe('')
     expect(textGraph.trace().seed).toBe('')
     expect(textGraph.trace().fragments).toEqual([])
-  }
-})
-test('string seeds have a stable UTF-16 mapping, including empty strings and surrogates', () => {
-  const textGraph = new TextGraph(goldenPlan)
-  const cases = [
-    ['', 2_166_136_261],
-    ['hello', 1_335_831_723],
-    ['gallery', 2_060_279_869],
-    ['42', 2_279_835_011],
-    ['🎨', 1_227_783_593],
-    ['漢字', 1_026_738_934],
-    ['\u{D800}', 75_617_567],
-  ] as const
-  for (const [seed, numericState] of cases) {
-    expect(textGraph.trace(seed)).toEqual({
-      ...textGraph.trace(numericState),
-      seed,
-    })
   }
 })

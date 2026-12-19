@@ -597,13 +597,13 @@ test('shared configuration composes with nested samples without folding same-dir
     suffix: ' ',
   }]), 0).trace().text).toBe('A  ')
 })
-test('chance endpoints apply to every semantic kind without consuming random draws', () => {
+test('chance endpoints apply to every semantic kind', () => {
   const pool = {
     name: 'pool',
     items: ['A', 'B', 'C', 'D'],
     count: 2,
   }
-  const baseline = must(createTextGraph(validatePlan([pool]), 123).trace().selections[0]).items
+  const baseline = must(createTextGraph(validatePlan([null, pool]), 123).trace().selections[0]).items
   const skipped = [
     {
       text: 'hidden',
@@ -638,7 +638,7 @@ test('chance endpoints apply to every semantic kind without consuming random dra
     expect(result.selections.find(value => value.name === 'pool')?.items).toEqual(baseline)
     expect(result.text.includes('[')).toBe(false)
   }
-  expect(must(createTextGraph(validatePlan([{
+  expect(must(createTextGraph(validatePlan([null, {
     ...pool,
     chance: 100,
   }]), 123).trace().selections[0]).items).toEqual(baseline)
@@ -659,7 +659,7 @@ test('chance endpoints apply to every semantic kind without consuming random dra
     suffix: ' ',
   }, 'apple']), 0).trace().text).toBe('apple')
 })
-test('intermediate chances repeat by seed and skipped parents do not roll children', () => {
+test('intermediate chances repeat by seed and skipped parents do not visit children', () => {
   const source = [{
     name: 'optional',
     text: 'A',
@@ -702,13 +702,83 @@ test('intermediate chances repeat by seed and skipped parents do not roll childr
   expect(must(result.selections[0]).skipReason).toBe('chance')
   expect(must(result.selections[0]).id).toEqual([0])
   expect(result.selections.some(value => value.name === 'child')).toBe(false)
-  expect(must(result.selections[1]).items).toEqual(must(createTextGraph(validatePlan([sourceWithChildren[1]]), 42).trace().selections[0]).items)
-  expect(createTextGraph(validatePlan([{
+  const included = createTextGraph(validatePlan([{
+    ...sourceWithChildren[0],
+    chance: 100,
+  }, sourceWithChildren[1]]), 42).trace()
+  expect(included.selections.find(value => value.name === 'next')).toEqual(must(result.selections[1]))
+  const optional = validatePlan([{
     chance: 50,
     items: ['hidden'],
     prefix: '[',
     suffix: ']',
-  }]), 42).trace().text).toBe('')
+  }])
+  const texts = new Set(Array.from({length: 20}, (_, seed) => createTextGraph(optional, seed).trace().text))
+  expect(texts).toEqual(new Set(['', '[hidden]']))
+})
+test('each decision is keyed by its segment, so editing one segment leaves the decisions of the others intact', () => {
+  const next = {
+    name: 'next',
+    chance: 70,
+    items: ['A', 'B', 'C', 'D', 'E'],
+    count: {
+      min: 1,
+      max: 3,
+    },
+  }
+  const plans = [
+    [null, next],
+    ['literal', next],
+    [['x', 'y'], next],
+    [{
+      items: ['x', 'y', 'z', {items: ['v', 'w']}],
+      count: {
+        min: 0,
+        max: 4,
+      },
+      chance: 50,
+    }, next],
+  ]
+  const outcomes = new Set<string>
+  for (let seed = 0; seed < 50; seed++) {
+    const [first, ...others] = plans.map(plan => createTextGraph(validatePlan(plan), seed).trace().selections.find(value => value.name === 'next'))
+    for (const selection of others) {
+      expect(selection).toEqual(must(first))
+    }
+    outcomes.add(JSON.stringify(first))
+  }
+  expect(outcomes.size > 10).toBeTruthy()
+})
+test('a sample takes its items from one order per seed, whatever its count and chance', () => {
+  const items = ['A', 'B', 'C', 'D', 'E', 'F']
+  const select = (sample: object, seed: number) => createTextGraph(validatePlan([{
+    items,
+    ...sample,
+  }]), seed).trace().selections[0]
+  let included = 0
+  for (let seed = 0; seed < 50; seed++) {
+    const order = must(select({count: 6}, seed)).items
+    for (const count of [0, 1, 3, 5]) {
+      expect(must(select({count}, seed)).items).toEqual(order.slice(0, count))
+    }
+    const ranged = must(select({
+      count: {
+        min: 1,
+        max: 6,
+      },
+    }, seed))
+    expect(ranged.items).toEqual(order.slice(0, ranged.count))
+    const optional = must(select({
+      count: 6,
+      chance: 50,
+    }, seed))
+    if (optional.skipReason) {
+      continue
+    }
+    included++
+    expect(optional.items).toEqual(order)
+  }
+  expect(included > 10 && included < 40).toBeTruthy()
 })
 test('chance validates finite percentages and samples retain their inner joiner discriminator', () => {
   for (const chance of [-1, 101, Infinity, NaN, '50', null]) {

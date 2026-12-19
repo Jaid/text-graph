@@ -3,7 +3,7 @@ import type {GenerationResult, Plan, Seed, TextGraphInput} from './types.ts'
 import tinyhand from 'tinyhand'
 
 import {runPlan} from './generate.ts'
-import {normalizeSeed} from './seed.ts'
+import {validateSeed} from './seed.ts'
 import {validatePlan} from './validate.ts'
 
 /**
@@ -17,8 +17,7 @@ export default class TextGraph {
     this.plan = validatePlan(plan)
     if (options !== undefined) {
       const {seed} = tinyhand('seed', options)
-      normalizeSeed(seed)
-      this.seed = seed
+      this.seed = validateSeed(seed)
     }
   }
 

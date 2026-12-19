@@ -25,6 +25,7 @@
     "typecheck": "bun node_modules/typescript-native/bin/tsc --noEmit"
   },
   "dependencies": {
+    "stable-random": "0.2.0",
     "tinyhand": "0.2.0"
   },
   "devDependencies": {

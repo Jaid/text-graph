@@ -55,7 +55,7 @@ const detailed = textGraph.trace('alternate')
 // textGraph.seed === 'default'
 ```
 
-Each explicitly seeded run starts from that seed; repeated calls do not advance a persistent random stream. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
+Each explicitly seeded run decides from that seed alone; repeated calls do not advance any random state. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
 
 Without either an instance seed or a call-specific seed, each run draws one fresh unsigned 32-bit seed using `Math.random()`. `trace()` reports it so the result can be reproduced:
 
@@ -70,7 +70,7 @@ const replay = textGraph.generate(result.seed)
 
 ## Seed values
 
-Numeric seeds are integers from `0` through `4294967295`, inclusive. Invalid numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization, and a numeric-looking string is not coerced to a number. Strings are reduced to a stable unsigned 32-bit state using FNV-1a over UTF-16 code units; like any 32-bit hash, collisions are possible. Seeded runs do not use ambient randomness.
+A seed is a finite number or a string. A number counts as its decimal text, so `42` and `'42'` are the same seed, like a seed read from a URL. `NaN` and infinite numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization. Each decision hashes the seed together with the ID of its segment to 128 bits. Seeded runs do not use ambient randomness.
 
 A `null` seed takes the first branch of every decision instead of a random one: the first item of a list sample, the smallest count of a custom sample with its items in order, and the inclusion of every segment whose chance isn’t `0`. It shows the plan’s first path, like a default reading, and never uses ambient randomness. `trace()` reports it as `seed: null`.
 

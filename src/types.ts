@@ -1,7 +1,7 @@
 import type tinyhand from 'tinyhand'
 
 /**
- * An unsigned 32-bit integer or an exact string used for deterministic sampling, or `null` to take the first branch of every decision.
+ * A finite number or an exact string that makes the decisions of a run reproducible, or `null` to take the first branch of every decision. A number counts as its decimal text, so `42` and `'42'` are the same seed.
  */
 export type Seed = number | string | null
 

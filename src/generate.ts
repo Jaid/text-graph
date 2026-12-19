@@ -20,8 +20,8 @@ import type {
 } from './types.ts'
 
 import {resolveIndefiniteArticle} from './article.ts'
-import {firstBranches, seededRandom} from './internal.ts'
-import {normalizeSeed} from './seed.ts'
+import {makeDecisions} from './decisions.ts'
+import {validateSeed} from './seed.ts'
 import {validatePlan} from './validate.ts'
 
 interface Identity extends SegmentReference {
@@ -99,12 +99,11 @@ interface PendingSelection extends Identity {
 type MutableFragment = Omit<Fragment, 'text'> & {text: string}
 
 /**
- * Generate exact text and source provenance for one independent seeded run.
+ * Generate exact text and source provenance for one independent run.
  */
 export function runPlan(plan: Plan, seed: Seed): GenerationResult {
   validatePlan(plan)
-  const state = normalizeSeed(seed)
-  const random = state === null ? firstBranches : seededRandom(state)
+  const decisions = makeDecisions(validateSeed(seed))
   const pendingSelections: Array<PendingSelection> = []
   const leaves: Array<LeafNode> = []
   function realize(segment: Segment, path: string, id: SegmentId, ancestors: ReadonlyArray<SegmentReference>): RealizedNode | null {
@@ -126,7 +125,8 @@ export function runPlan(plan: Plan, seed: Seed): GenerationResult {
     }
     const source = identity(path, id, ancestors, segment.name)
     const chance = segment.chance ?? 100
-    const included = chance === 100 || chance !== 0 && random() * 100 < chance
+    // The endpoints need no roll.
+    const included = chance === 100 || chance !== 0 && decisions.includes(id, chance)
     if (!included) {
       if ('items' in segment) {
         pendingSelections.push({
@@ -147,13 +147,8 @@ export function runPlan(plan: Plan, seed: Seed): GenerationResult {
         min: requestedCount,
         max: requestedCount,
       } : requestedCount
-      const count = range.min === range.max ? range.min : range.min + Math.floor(random() * (range.max - range.min + 1))
-      const indices = Array.from({length: segment.items.length}, (_, index) => index)
-      for (let index = 0; index < count; index++) {
-        const next = index + Math.floor(random() * (indices.length - index));
-        // Validation and the bounded random value keep both indices in range.
-        [indices[index], indices[next]] = [indices[next]!, indices[index]!]
-      }
+      const count = range.min === range.max ? range.min : decisions.count(id, range.min, range.max)
+      const selected = decisions.select(id, segment.items.length, count)
       const pending: PendingSelection = {
         ...source,
         name: segment.name ?? path,
@@ -164,7 +159,7 @@ export function runPlan(plan: Plan, seed: Seed): GenerationResult {
       }
       pendingSelections.push(pending)
       const parent = reference(id, segment.name)
-      const children = indices.slice(0, count).map(index => realize(segment.items[index]!, `${path}.items[${index}]`, [...id, index], [...ancestors, parent]))
+      const children = selected.map(index => realize(segment.items[index]!, `${path}.items[${index}]`, [...id, index], [...ancestors, parent]))
       return {
         ...source,
         kind: 'sample',

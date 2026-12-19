@@ -18,8 +18,8 @@ test('a sequence emits its segments in order, choices included', () => {
   const plan = [{sequence: ['A', ['b', 'c'], 'D']}] as const satisfies Plan
   expect(collect(plan)).toEqual(new Set(['AbD', 'AcD']))
 })
-test('wrapping segments in a sequence changes no seed’s text', () => {
-  const inner = [
+test('the chance of a sequence leaves the decisions inside it intact', () => {
+  const sequence = [
     {joiner: ' '},
     {token: 'a'},
     {joiner: ' '},
@@ -37,11 +37,21 @@ test('wrapping segments in a sequence changes no seed’s text', () => {
       joiner: ' and ',
     },
   ] as const satisfies Plan
-  const flat = ['Paint', ...inner, '.'] as const satisfies Plan
-  const wrapped = ['Paint', {sequence: inner}, '.'] as const satisfies Plan
-  for (let seed = 0; seed < 500; seed++) {
-    expect(createTextGraph(wrapped, seed).generate()).toBe(createTextGraph(flat, seed).generate())
+  const always = ['Paint', {sequence}, '.'] as const satisfies Plan
+  const sometimes = ['Paint', {
+    sequence,
+    chance: 50,
+  }, '.'] as const satisfies Plan
+  let included = 0
+  for (let seed = 0; seed < 200; seed++) {
+    const text = createTextGraph(sometimes, seed).generate()
+    if (text === 'Paint.') {
+      continue
+    }
+    included++
+    expect(text).toBe(createTextGraph(always, seed).generate())
   }
+  expect(included > 50 && included < 150).toBeTruthy()
 })
 test('chance includes or leaves out the whole sequence, and affixes only surround a body', () => {
   const plan = ['A', {

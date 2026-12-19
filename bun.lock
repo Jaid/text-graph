@@ -5,6 +5,7 @@
     "": {
       "name": "text-graph",
       "dependencies": {
+        "stable-random": "0.2.0",
         "tinyhand": "0.2.0",
       },
       "devDependencies": {
@@ -793,6 +794,8 @@
     "spdx-license-ids": ["spdx-license-ids@3.0.24", "", {}, "sha512-cLS9TtWkIQFyLkJ3/5aFQAOHOSKTlOs/7WDut/XPSdjom1fJhUdkepeJAKXa9Y05+FabHd0sti+Et559vDtkpQ=="],
 
     "stable-hash-x": ["stable-hash-x@0.2.0", "", {}, "sha512-o3yWv49B/o4QZk5ZcsALc6t0+eCelPc44zZsLtCQnZPDwFpDYSWcDnrv2TtMmMbQ7uKo3J0HTURCqckw23czNQ=="],
+
+    "stable-random": ["stable-random@0.2.0", "", {}, "sha512-ob5a/RKacvuqhlcH3TLBgd7NODyQb9OmmN0S+f3GJWyakjdIRqAm9MPOEVtIis1HJsWlbK6qrxHnkuCZBw6itQ=="],
 
     "string-ts": ["string-ts@2.4.0", "", {}, "sha512-JOrTlmqL2wGvXZI+4RLzSAAqvhQL3rXOmSCLoacd9MC5hIj20xoa7CfYBEApBDncf+hhvbGi6atCy7LyweWRKQ=="],
 

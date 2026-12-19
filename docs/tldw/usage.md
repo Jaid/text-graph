@@ -85,7 +85,7 @@ const plan = [
 ] as const satisfies Plan
 ```
 
-This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
+This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no decisions of its own unless its chance is between `0` and `100`, but its segments get IDs below its own like the items of a sample, so wrapping segments in a sequence changes what a seed generates for them. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
 
 ## Inclusion chance
 
@@ -99,9 +99,15 @@ const plan = [
 
 `chance` is a finite percentage from `0` to `100` on configurable semantic segments (including `CustomSample`), including fractional values. A failed chance omits the whole segment and its affixes. A skipped sample does not roll any of its children.
 
-A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello', chance: 50}`. Both emit `'hello'` about half the time, but they consume the random stream differently and need not agree for the same seed. Chance is evaluated before a segment’s count and choices. The endpoints `0` and `100` do not consume random draws. Selected children that fail their own chance are not replaced with other items; a sample’s count describes selected positions, not a guaranteed number of emitted outputs.
+A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello', chance: 50}`. Both emit `'hello'` about half the time, but one rolls a choice and the other a chance, so they need not agree for the same seed. A failed chance skips the segment’s count and choices. Selected children that fail their own chance are not replaced with other items; a sample’s count describes selected positions, not a guaranteed number of emitted outputs.
 
-The random stream follows plan order and selected child order. Editing an earlier random choice can change later choices for the same seed. Segment names are metadata and do not influence randomness.
+## Decisions
+
+A seeded run rolls its decisions with [stable-random](https://github.com/Jaid/stable-random): whether a segment with a chance is included, how many items a sample with a count range selects and which items. Each decision is rolled from the seed, the [ID](#segment-ids-and-names) of the segment that makes it and what it decides, never from other decisions. For the same seed, editing a segment leaves the decisions of every other segment as they were, its descendants included, as long as their IDs stay the same. Segment names are metadata and do not influence decisions.
+
+IDs are positions, though. Inserting or removing a segment changes the IDs of the segments after it, and wrapping segments in a sequence changes theirs, so these decide anew.
+
+A sample shuffles its items once per seed and selects as many from the front as its count says, so a larger count adds items without replacing any.
 
 # Joining without normalization
 

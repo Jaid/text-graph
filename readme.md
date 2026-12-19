@@ -4,9 +4,9 @@
 
 Deterministic text generation from composable segments
 
-Compose text from nested choices, optional segments and exact joining rules. Create a `TextGraph` with a plan, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible, and a `null` seed takes the first branch of every decision.
+Compose text from nested choices, optional segments and exact joining rules. Create a `TextGraph` with a plan, then generate text or trace the selected items and their original segment IDs. Numeric and string seeds make runs reproducible, and a `null` seed takes the first branch of every decision. Each decision is rolled for the segment that makes it, so editing one segment leaves the decisions of the others as they were.
 
-The package ships JavaScript ES modules and TypeScript declarations for Node.js, Bun and browser bundlers. Constructor shorthand is normalized with `tinyhand`; the optional literal-source parser is available separately through `text-graph/parser`.
+The package ships JavaScript ES modules and TypeScript declarations for Node.js, Bun and browser bundlers. Constructor shorthand is normalized with `tinyhand` and decisions are rolled with `stable-random`; the optional literal-source parser is available separately through `text-graph/parser`.
 
 ## minimal example
 
@@ -123,7 +123,7 @@ const plan = [
 ] as const satisfies Plan
 ```
 
-This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no random draws of its own unless its chance is between `0` and `100`, so wrapping segments in a sequence doesn’t change what a seed generates. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
+This emits `Please enhance this image` or one of four endings like `Please enhance this image; Restore fine details and texture`. A sequence can be a sample item, so a sample can choose between multi-part phrases, and it can be empty. It makes no decisions of its own unless its chance is between `0` and `100`, but its segments get IDs below its own like the items of a sample, so wrapping segments in a sequence changes what a seed generates for them. Fallback joiners and articles see across its boundaries, except that joiners don’t reach past a prefix or suffix of its own. Its segments’ fragments list it among their `ancestors`, but a sequence isn’t a sample and adds no entry to `selections`.
 
 #### Inclusion chance
 
@@ -137,9 +137,15 @@ const plan = [
 
 `chance` is a finite percentage from `0` to `100` on configurable semantic segments (including `CustomSample`), including fractional values. A failed chance omits the whole segment and its affixes. A skipped sample does not roll any of its children.
 
-A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello', chance: 50}`. Both emit `'hello'` about half the time, but they consume the random stream differently and need not agree for the same seed. Chance is evaluated before a segment’s count and choices. The endpoints `0` and `100` do not consume random draws. Selected children that fail their own chance are not replaced with other items; a sample’s count describes selected positions, not a guaranteed number of emitted outputs.
+A list sample containing `[null, 'hello']` behaves roughly like `{text: 'hello', chance: 50}`. Both emit `'hello'` about half the time, but one rolls a choice and the other a chance, so they need not agree for the same seed. A failed chance skips the segment’s count and choices. Selected children that fail their own chance are not replaced with other items; a sample’s count describes selected positions, not a guaranteed number of emitted outputs.
 
-The random stream follows plan order and selected child order. Editing an earlier random choice can change later choices for the same seed. Segment names are metadata and do not influence randomness.
+#### Decisions
+
+A seeded run rolls its decisions with [stable-random](https://github.com/Jaid/stable-random): whether a segment with a chance is included, how many items a sample with a count range selects and which items. Each decision is rolled from the seed, the [ID](#segment-ids-and-names) of the segment that makes it and what it decides, never from other decisions. For the same seed, editing a segment leaves the decisions of every other segment as they were, its descendants included, as long as their IDs stay the same. Segment names are metadata and do not influence decisions.
+
+IDs are positions, though. Inserting or removing a segment changes the IDs of the segments after it, and wrapping segments in a sequence changes theirs, so these decide anew.
+
+A sample shuffles its items once per seed and selects as many from the front as its count says, so a larger count adds items without replacing any.
 
 ### Joining without normalization
 
@@ -254,7 +260,7 @@ The English heuristic handles common silent consonants, vowel sounds and initial
 
 #### Segment IDs and names
 
-IDs are zero-based arrays of **original input indices**, never positions in the randomized output. A top-level literal uses `[0]`; an item at index `3` inside the sample at index `2` uses `[2, 3]`. Deeper nesting adds indices. A `ListSample` at `[2]` emits its chosen string with an ID such as `[2, 1]`, while its selection diagnostics use `[2]`. A selected `null` has no output fragment; the sample selection still reports `count: 1` and `items: ['']`.
+IDs are zero-based arrays of **original input indices**, never positions in the randomized output. A top-level literal uses `[0]`; an item at index `3` inside the sample at index `2` uses `[2, 3]`. Deeper nesting adds indices. A `ListSample` at `[2]` emits its chosen string with an ID such as `[2, 1]`, while its selection diagnostics use `[2]`. A selected `null` has no output fragment; the sample selection still reports `count: 1` and `items: ['']`. The decisions of a seeded run are keyed by these IDs as well.
 
 ```ts
 import TextGraph from 'text-graph'
@@ -387,7 +393,7 @@ const detailed = textGraph.trace('alternate')
 // textGraph.seed === 'default'
 ```
 
-Each explicitly seeded run starts from that seed; repeated calls do not advance a persistent random stream. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
+Each explicitly seeded run decides from that seed alone; repeated calls do not advance any random state. `0` and `''` are valid seeds, not requests for randomness. Omitted or `undefined` method arguments use the instance default.
 
 Without either an instance seed or a call-specific seed, each run draws one fresh unsigned 32-bit seed using `Math.random()`. `trace()` reports it so the result can be reproduced:
 
@@ -402,7 +408,7 @@ const replay = textGraph.generate(result.seed)
 
 #### Seed values
 
-Numeric seeds are integers from `0` through `4294967295`, inclusive. Invalid numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization, and a numeric-looking string is not coerced to a number. Strings are reduced to a stable unsigned 32-bit state using FNV-1a over UTF-16 code units; like any 32-bit hash, collisions are possible. Seeded runs do not use ambient randomness.
+A seed is a finite number or a string. A number counts as its decimal text, so `42` and `'42'` are the same seed, like a seed read from a URL. `NaN` and infinite numbers throw `RangeError`. String seeds may be empty and are case-sensitive: whitespace and Unicode are preserved without normalization. Each decision hashes the seed together with the ID of its segment to 128 bits. Seeded runs do not use ambient randomness.
 
 A `null` seed takes the first branch of every decision instead of a random one: the first item of a list sample, the smallest count of a custom sample with its items in order, and the inclusion of every segment whose chance isn’t `0`. It shows the plan’s first path, like a default reading, and never uses ambient randomness. `trace()` reports it as `seed: null`.
 
